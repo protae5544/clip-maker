@@ -912,8 +912,8 @@ export function createEngine(host, options = {}) {
     sh.texts.forEach((q) => write(q.s, q.x, q.y, q.size, q.bold, q.soft ? t.soft : t.ink));
   }
 
-  function toPNG(scale = 2) {
-    if (!cur) return Promise.resolve(null);
+  function snapshot(scale = 1) {
+    if (!cur) return null;
     renderer.setPixelRatio(scale);
     renderer.setSize(W, H, false);
     sizeUniforms(scale);
@@ -934,7 +934,12 @@ export function createEngine(host, options = {}) {
     renderer.setSize(W, H);
     sizeUniforms(dpr);
     render();
-    return new Promise((done) => cv.toBlob(done, 'image/png'));
+    return cv;
+  }
+
+  function toPNG(scale = 2) {
+    const cv = snapshot(scale);
+    return cv ? new Promise((done) => cv.toBlob(done, 'image/png')) : Promise.resolve(null);
   }
 
   function probe(material, dw, dh, only) {
@@ -1181,6 +1186,7 @@ ${body.join('\n')}
       return out;
     },
     stats: () => ({ ...cur?.stats, edges: edgesOn.reduce((s, m) => s + m.geometry.instanceCount, 0), calls: renderer.info.render.calls, tris: renderer.info.render.triangles }),
+    snapshot,
     toPNG,
     toSVG,
     dispose() {

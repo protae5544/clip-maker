@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="th">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0b0e14" />
+    <meta name="description" content="เล่นคลิปพากย์ไทยที่สร้างจากแบบวิศวกรรม 3D และบันทึกเป็นวิดีโอ WebM" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b0e14'/%3E%3Cpath d='M11 7.5v17l14-8.5z' fill='%23f97316'/%3E%3C/svg%3E" />
+    <link rel="stylesheet" href="/fonts/ibm-plex-sans-thai.css" />
+    <title>Clip Renderer · เล่นและบันทึกคลิป</title>
+  </head>
+  <body>
+    <div class="app">
+      <header class="bar">
+        <div class="identity">
+          <p class="eyebrow">Clip Renderer</p>
+          <h1 id="clipTitle">ยังไม่มีคลิป</h1>
+          <p id="clipMeta" class="meta">เปิด clip.json กับ blueprint.json จากแท็บสร้างคลิป</p>
+        </div>
+        <div class="tools">
+          <button id="exampleBtn" class="btn" type="button">โหลดตัวอย่าง</button>
+          <label class="btn">
+            เปิด clip.json
+            <input id="clipFile" type="file" accept=".json,application/json" hidden />
+          </label>
+          <label class="btn">
+            เปิด blueprint.json
+            <input id="blueprintFile" type="file" accept=".json,application/json" hidden />
+          </label>
+          <button id="exportBtn" class="btn primary" type="button" disabled>บันทึกวิดีโอ</button>
+        </div>
+      </header>
+
+      <main class="work">
+        <section class="viewer" aria-label="จอเล่นคลิป">
+          <div id="stage" class="stage">
+            <div id="host" class="host" aria-hidden="true"></div>
+            <div id="caption" class="caption" aria-live="off"></div>
+            <div id="empty" class="empty">
+              <p id="emptyText">กำลังเตรียมจอ…</p>
+            </div>
+            <div id="recording" class="recording" hidden>
+              <span class="dot" aria-hidden="true"></span>
+              <span id="recordText">กำลังบันทึก 0%</span>
+              <button id="cancelExport" class="btn small" type="button">ยกเลิก</button>
+            </div>
+          </div>
+
+          <div class="transport">
+            <button id="playBtn" class="btn primary play" type="button" disabled aria-label="เล่น">▶ เล่น</button>
+            <button id="restartBtn" class="btn icon" type="button" disabled aria-label="เริ่มใหม่">↺</button>
+            <input id="seek" class="seek" type="range" min="0" max="1" step="0.01" value="0" aria-label="เลื่อนเวลาในคลิป" disabled />
+            <span id="clock" class="clock" aria-live="off">0.0 / 0.0 วิ</span>
+            <label class="tts">
+              <input id="ttsToggle" type="checkbox" checked />
+              เสียงพากย์
+            </label>
+          </div>
+          <p id="status" class="status" role="status">พร้อม</p>
+        </section>
+
+        <aside class="side" aria-label="ฉากและบทพากย์">
+          <h2>ฉากและบทพากย์</h2>
+          <ol id="shots" class="shots"></ol>
+          <p id="sideNote" class="note"></p>
+        </aside>
+      </main>
+    </div>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

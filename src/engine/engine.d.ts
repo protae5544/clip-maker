@@ -65,6 +65,8 @@ export interface Engine {
   retitle(name: string): void;
   capture(options?: CaptureOptions): HTMLCanvasElement | null;
   stats(): Record<string, number>;
+  /** ภาพนิ่งพร้อมป้ายกำกับและกรอบชื่อ วาดเสร็จทันทีแบบซิงก์ */
+  snapshot(scale?: number): HTMLCanvasElement | null;
   toPNG(scale?: number): Promise<Blob | null>;
   toSVG(): string;
   dispose(): void;

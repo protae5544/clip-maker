@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BriefPanel, type ModelSettings, type Steps } from "./components/BriefPanel";
 import { CachePanel } from "./components/CachePanel";
+import { ClipPanel } from "./components/ClipPanel";
 import { CodePanel } from "./components/CodePanel";
 import { Header } from "./components/Header";
 import { ObjectPanel } from "./components/ObjectPanel";
@@ -441,6 +442,14 @@ export default function App() {
           )}
           {!target && drawing && info && source && (
             <ReviewPanel key={source.demo || source.tag} info={info} extra={extraNotes} busy={job !== ""} note={revise.note} error={revise.error} onRevise={(t) => void applyRevision(t)} />
+          )}
+          {drawing && info && (
+            <ClipPanel
+              key={target ? `object-${target.id}` : `${source?.demo || source?.tag || "clip"}-${info.title}-${info.stats.parts}`}
+              spec={target ? { ...drawing, title: target.name || "วัตถุ" } : drawing}
+              info={info}
+              name={target?.name || String(drawing.title ?? "")}
+            />
           )}
           {drawing && <CodePanel spec={target ? { ...drawing, title: target.name || "วัตถุ" } : drawing} view={{ ...view, author: source?.author ?? "" }} />}
         </div>
