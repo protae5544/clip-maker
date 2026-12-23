@@ -1,0 +1,39 @@
+{
+  "scriptId": "script_motor_gear",
+  "shots": [
+    {
+      "id": "shot_1",
+      "sceneId": "scene_1",
+      "narration": "มอเตอร์หมุนเฟืองเล็ก 14 ฟันด้วยรอบสูง",
+      "duration": 3,
+      "camera": {
+        "angle": "front",
+        "distance": 5,
+        "height": 1
+      },
+      "visual": {
+        "subject": "มอเตอร์",
+        "action": "หมุน",
+        "style": "technical",
+        "focus": ["motor", "gear"]
+      }
+    },
+    {
+      "id": "shot_2",
+      "sceneId": "scene_1",
+      "narration": "แต่เพราะเฟืองเล็ก แรงบิดจึงน้อย",
+      "duration": 2,
+      "camera": {
+        "angle": "close-up",
+        "distance": 3,
+        "height": 1
+      },
+      "visual": {
+        "subject": "เฟืองเล็ก",
+        "action": "หมุนช้า",
+        "style": "technical",
+        "focus": ["gear"]
+      }
+    }
+  ]
+}

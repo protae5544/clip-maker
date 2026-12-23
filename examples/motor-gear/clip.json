@@ -1,0 +1,69 @@
+{
+  "id": "clip_motor_gear",
+  "title": "มอเตอร์ขับเฟือง",
+  "description": "มอเตอร์หมุนเฟืองเล็ก 14 ฟันด้วยรอบสูง",
+  "fps": 24,
+  "duration": 5,
+  "resolution": [1920, 1080],
+  "scenes": [
+    {
+      "id": "scene_1",
+      "title": "มอเตอร์",
+      "shots": [
+        {
+          "id": "shot_1",
+          "narration": {
+            "text": "มอเตอร์หมุนเฟืองเล็ก 14 ฟันด้วยรอบสูง",
+            "startTime": 0,
+            "endTime": 3
+          },
+          "canvasAnimation": {
+            "stageId": "stage_1",
+            "frameStart": 0,
+            "frameEnd": 72
+          }
+        },
+        {
+          "id": "shot_2",
+          "narration": {
+            "text": "แต่เพราะเฟืองเล็ก แรงบิดจึงน้อย",
+            "startTime": 3,
+            "endTime": 5
+          },
+          "canvasAnimation": {
+            "stageId": "stage_1",
+            "frameStart": 72,
+            "frameEnd": 120
+          }
+        }
+      ]
+    }
+  ],
+  "captionLayout": {
+    "position": "bottom",
+    "fontSize": 24,
+    "fontFamily": "Sarabun",
+    "textColor": "#ffffff",
+    "backgroundColor": "#00000080",
+    "padding": 10,
+    "lineHeight": 1.5,
+    "maxWidth": 800,
+    "animation": "fade"
+  },
+  "renderPipeline": {
+    "stages": [
+      {
+        "name": "render_blueprint",
+        "input": { "source": "blueprint", "blueprintId": "motor_gear" },
+        "output": { "format": "png" },
+        "parameters": { "size": 1920 }
+      },
+      {
+        "name": "composite_clip",
+        "input": { "source": "frames", "directory": "frames" },
+        "output": { "format": "mp4", "codec": "h264" },
+        "parameters": { "fps": 24 }
+      }
+    ]
+  }
+}
