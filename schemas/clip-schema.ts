@@ -16,8 +16,11 @@ export interface Clip {
   description?: string;
   fps: number; // frames per second เช่น 24, 30
   duration: number; // ความยาวทั้งหมดเป็นวินาที
+  resolution: [number, number]; // [width, height] เช่น [1920, 1080]
   scenes: Scene[];
   audio?: AudioTrack;
+  captions?: CaptionLayout; // การจัดวางคำบรรยาย
+  renderPipeline?: RenderPipeline; // ไปป์ไลน์การเรนเดอร์
 }
 
 /**
@@ -142,4 +145,73 @@ export interface ExportOptions {
   quality: "low" | "medium" | "high";
   resolution: [number, number]; // [width, height]
   includeAudio: boolean;
+}
+
+/**
+ * การจัดวางคำบรรยาย (Caption/Subtitle Layout)
+ */
+export interface CaptionLayout {
+  position: "bottom" | "top" | "middle"; // ตำแหน่งบนหน้าจอ
+  fontSize: number; // ขนาดฟอนต์ (px)
+  fontFamily: string; // ชื่อฟอนต์ เช่น "Sarabun", "Noto Sans Thai"
+  color: string; // สีข้อความ เช่น "#FFFFFF"
+  backgroundColor?: string; // สีพื้นหลัง (ถ้ามี)
+  padding: [number, number, number, number]; // [top, right, bottom, left] px
+  lineHeight: number; // บรรทัดสูง
+  maxWidth: number; // ความกว้างสูงสุดต่อบรรทัด (px)
+  animation?: CaptionAnimation; // แอนิเมชันคำบรรยาย
+}
+
+/**
+ * แอนิเมชันคำบรรยาย
+ */
+export interface CaptionAnimation {
+  type: "fade" | "slide" | "typewriter" | "none";
+  duration: number; // ระยะเวลาแอนิเมชัน (วินาที)
+  delay?: number; // หน่วงเวลาก่อนแสดง (วินาที)
+}
+
+/**
+ * ไปป์ไลน์การเรนเดอร์ (Motion/Render Pipeline)
+ */
+export interface RenderPipeline {
+  stages: RenderStage[]; // ขั้นตอนการเรนเดอร์
+  outputFormat: OutputFormat; // รูปแบบ output
+}
+
+/**
+ * ขั้นตอนการเรนเดอร์หนึ่ง
+ */
+export interface RenderStage {
+  name: string; // ชื่อขั้นตอน เช่น "render_frames", "composite_audio", "export"
+  input: RenderInput; // input สำหรับขั้นตอนนี้
+  output: RenderOutput; // output จากขั้นตอนนี้
+  parameters?: Record<string, unknown>; // พารามิเตอร์เพิ่มเติม
+}
+
+/**
+ * Input สำหรับการเรนเดอร์
+ */
+export interface RenderInput {
+  type: "frames" | "audio" | "blueprint" | "composition";
+  source: string; // path หรือ ID ของ source
+}
+
+/**
+ * Output จากการเรนเดอร์
+ */
+export interface RenderOutput {
+  type: "frames" | "audio" | "video" | "composition";
+  destination: string; // path หรือ ID ของ output
+}
+
+/**
+ * รูปแบบ output
+ */
+export interface OutputFormat {
+  container: "mp4" | "webm" | "gif"; // container format
+  videoCodec?: "h264" | "vp9" | "av1"; // video codec
+  audioCodec?: "aac" | "opus" | "mp3"; // audio codec
+  bitrate?: number; // bitrate (kbps)
+  frameRate?: number; // fps
 }

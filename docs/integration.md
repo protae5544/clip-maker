@@ -9,6 +9,78 @@
 
 เป้าหมายคือให้สองแอปทำงานร่วมกันเป็นเครื่องผลิตคลิปแอนิเมชันเดียวกัน
 
+## สิ่งที่วาดได้ครบแล้ว / ยังขาดอะไร
+
+### วาดได้ครบ (PART LIBRARY)
+
+จาก `schemas/blueprint-schema.ts` - ประเภทชิ้นส่วนที่วาดได้:
+
+- **ชิ้นส่วนพื้นฐาน:** box, cylinder, sphere, dome, torus, tank
+- **ชิ้นส่วนที่ตัดด้วยเครื่อง:** lathe, extrude
+- **กลไกเครื่องกล:** gear, fan, rotor, impeller, pump, motor, bearing, pistonCrank, valve
+- **อุปกรณ์ไฟฟ้า:** coil, bolt, finStack, radiator, heatBlock, chip, pcb
+- **อื่นๆ:** airfoil, flame, glassBox
+
+### ยังขาด (สำหรับคลิปจักรยาน/คลิปอื่นๆ)
+
+จาก `schemas/blueprint-schema.ts` - ชิ้นส่วนที่ขาด:
+
+- **chain** (โซ่จักรยาน) - ต้องใช้ tube หรือ custom shapes
+- **spoke** (ซี่ล้อ) - ต้องใช้ repeat บน cylinder/lathe
+- **rim, tire** (ยาง/ขอบล้อ) - ต้องใช้ torus หรือ lathe
+- **brake, handlebar, pedal** (อุปกรณ์จักรยาน) - ต้องสร้างจาก primitive types
+- **cable, wire** (สายเคเบิล) - ต้องใช้ tube/stroke
+
+**วิธีเติมให้ครบ:**
+1. ใช้ชิ้นส่วนที่มี (เช่น tube สำหรับ chain, torus สำหรับ tire)
+2. ใช้ repeat/grid/mirror สร้างรูปแบบซ้ำๆ (เช่น spoke ด้วย repeat บน cylinder)
+3. รวม primitive types หลายอัน (เช่น brake จาก box + cylinder)
+
+## คลิปหนึ่งประกอบด้วยอะไรบ้าง
+
+จาก `schemas/clip-schema.ts` - คลิปแอนิเมชันประกอบด้วย:
+
+### 1. คำบรรยาย (Caption/Subtitle Layout)
+
+- **position:** ตำแหน่งบนหน้าจอ (bottom/top/middle)
+- **fontSize:** ขนาดฟอนต์ (px)
+- **fontFamily:** ชื่อฟอนต์ภาษาไทย (Sarabun, Noto Sans Thai)
+- **color:** สีข้อความ
+- **backgroundColor:** สีพื้นหลัง (ถ้ามี)
+- **padding:** ระยะห่างขอบ [top, right, bottom, left]
+- **lineHeight:** บรรทัดสูง
+- **maxWidth:** ความกว้างสูงสุดต่อบรรทัด
+- **animation:** แอนิเมชันคำบรรยาย (fade/slide/typewriter/none)
+
+### 2. โมชัน (Motion/Animation)
+
+- **Scene:** กลุ่มของ shots ที่เล่าเรื่องเดียวกัน
+- **Shot:** หน่วยย่อยของ scene พร้อมบทพากย์และแอนิเมชัน
+- **Narration:** บทพากย์ภาษาไทย แบ่งเป็น segments ตามเวลา
+- **CanvasAnimation:** แอนิเมชันบน canvas (จาก Blueprint Engine หรือ custom)
+- **CameraShot:** มุมกล้อง (static/pan/zoom/tracking)
+
+### 3. เรนเดอร์ (Render Pipeline)
+
+ไปป์ไลน์การเรนเดอร์ประกอบด้วย stages หลายขั้นตอน:
+
+1. **render_frames:** เรนเดอร์เฟรมจาก Blueprint Engine
+2. **composite_audio:** รวมเสียงพากย์/เสียงประกอบ
+3. **export:** export เป็น video file (mp4/webm/gif)
+
+**RenderStage:**
+- **name:** ชื่อขั้นตอน
+- **input:** source สำหรับขั้นตอนนี้ (frames/audio/blueprint/composition)
+- **output:** destination ของ output
+- **parameters:** พารามิเตอร์เพิ่มเติม
+
+**OutputFormat:**
+- **container:** mp4/webm/gif
+- **videoCodec:** h264/vp9/av1
+- **audioCodec:** aac/opus/mp3
+- **bitrate:** bitrate (kbps)
+- **frameRate:** fps
+
 ## ขั้นตอนการเชื่อม
 
 ### 1. สร้าง Blueprint จาก Object Drawing Workshop
@@ -111,11 +183,16 @@ const clip: Clip = {
 
 ### Clip Schema (`schemas/clip-schema.ts`)
 
-- `Clip` - คลิปทั้งหมด
+- `Clip` - คลิปทั้งหมด (รวม resolution, captions, renderPipeline)
 - `Scene` - scene หนึ่งในคลิป
 - `Shot` - shot หนึ่ง (พร้อมบทพากย์)
 - `Narration` - บทพากย์ภาษาไทย
 - `CanvasAnimation` - แอนิเมชันบน canvas
+- `CaptionLayout` - การจัดวางคำบรรยาย (ตำแหน่ง, ขนาด, สี, แอนิเมชัน)
+- `CaptionAnimation` - แอนิเมชันคำบรรยาย (fade/slide/typewriter)
+- `RenderPipeline` - ไปป์ไลน์การเรนเดอร์ (stages, outputFormat)
+- `RenderStage` - ขั้นตอนการเรนเดอร์หนึ่ง
+- `OutputFormat` - รูปแบบ output (container, codecs, bitrate)
 
 ## Adapter Code
 

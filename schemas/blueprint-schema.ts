@@ -4,6 +4,30 @@
  */
 
 /**
+ * ประเภทชิ้นส่วนที่วาดได้ (PART LIBRARY)
+ * จาก prompts.ts LIBRARY
+ */
+export const DRAWABLE_PART_TYPES = [
+  "box", "cylinder", "sphere", "dome", "torus", "tank",
+  "lathe", "extrude", "gear", "fan", "rotor", "impeller",
+  "pump", "motor", "bearing", "pistonCrank", "valve",
+  "coil", "bolt", "finStack", "radiator", "heatBlock",
+  "chip", "pcb", "airfoil", "flame", "glassBox"
+] as const;
+
+/**
+ * ชิ้นส่วนที่ขาดสำหรับคลิปจักรยาน (ยังไม่มีใน PART LIBRARY)
+ * ต้องสร้างด้วย custom type หรือรวมจาก type ที่มี
+ */
+export const MISSING_PART_TYPES = [
+  "chain", // โซ่จักรยาน - ต้องใช้ tube หรือ custom shapes
+  "spoke", // ซี่ล้อ - ต้องใช้ repeat บน cylinder/lathe
+  "rim", "tire", // ยาง/ขอบล้อ - ต้องใช้ torus หรือ lathe
+  "brake", "handlebar", "pedal", // อุปกรณ์จักรยาน - ต้องสร้างจาก primitive types
+  "cable", "wire" // สายเคเบิล - ต้องใช้ tube/stroke
+] as const;
+
+/**
  * แบบดิบจากโมเดล AI (สิ่งที่ส่งกลับจาก LLM)
  */
 export interface RawBlueprint {
