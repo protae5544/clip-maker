@@ -47,6 +47,8 @@ clip-maker/
 - `Prepared` - แบบที่ engine เตรียมแล้ว
 - `ViewState` - สถานะการแสดงผล
 - `CaptureOptions` - ตัวเลือกการ capture ภาพ
+- `DRAWABLE_PART_TYPES` - ประเภทชิ้นส่วนที่วาดได้
+- `MISSING_PART_TYPES` - ชิ้นส่วนที่ยังขาด
 
 ### Clip Schema (`schemas/clip-schema.ts`)
 
@@ -57,10 +59,61 @@ clip-maker/
 - `Shot` - shot หนึ่ง (พร้อมบทพากย์)
 - `Narration` - บทพากย์ภาษาไทย
 - `CanvasAnimation` - แอนิเมชันบน canvas
+- `CaptionLayout` - การจัดวางคำบรรยาย
+- `RenderPipeline` - ไปป์ไลน์การเรนเดอร์
+
+### Clip Brief Schema (`schemas/clip-brief-schema.ts`)
+
+กำหนดโครงสร้างข้อมูลสำหรับการรับบรีฟจากภาพ:
+
+- `ClipBrief` - บรีฟสร้างคลิป (คำอธิบาย + ภาพ reference)
+- `ReferenceImage` - ภาพ reference
+- `BlueprintFromBriefResult` - ผลลัพธ์จากการแปลงบรีฟเป็น blueprint
 
 ## การใช้งาน
 
-### 1. สร้าง Blueprint
+### 1. แปลงบรีฟ+ภาพ → Blueprint (flow ใหม่)
+
+ใช้ `briefToBlueprint` แปลงบรีฟจากภาพ reference เป็น blueprint:
+
+```typescript
+import { briefToBlueprint, createBicycleBlueprint } from './integration/brief-to-blueprint';
+import type { ClipBrief } from './schemas/clip-brief-schema';
+
+const brief: ClipBrief = {
+  title: "ชุดเฟืองจักรยานด้านขวา",
+  description: "แสดงการทำงานของชุดเฟืองทดสองชั้น มอเตอร์ขับเฟืองเล็ก → เฟืองใหญ่ → เฟืองหลัง",
+  referenceImages: [
+    {
+      url: "data:image/png;base64,...", // หรือ URL ของภาพ
+      description: "ภาพชุดเฟืองจักรยานด้านขวา",
+      parts: ["gear", "chain", "wheel", "motor"]
+    }
+  ],
+  requiredParts: ["gear", "chain", "wheel"],
+  style: "technical",
+  targetAudience: "educational"
+};
+
+const result = await briefToBlueprint(brief);
+console.log(result);
+// {
+//   blueprint: RawBlueprint,
+//   source: "hybrid",
+//   usedReferences: 1,
+//   missingParts: ["chain"], // ชิ้นส่วนที่ยังวาดไม่ได้
+//   confidence: 0.8
+// }
+```
+
+หรือใช้ blueprint ตัวอย่างสำหรับคลิปจักรยาน:
+
+```typescript
+const bicycleBlueprint = createBicycleBlueprint();
+// blueprint พร้อม stages สำหรับคลิปจักรยาน
+```
+
+### 2. สร้าง Blueprint (แบบดิบ)
 
 ใช้ Object Drawing Workshop สร้างบลูพรินต์ของวัตถุ/ระบบ:
 
