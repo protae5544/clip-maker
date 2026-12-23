@@ -32,10 +32,16 @@ const server = http.createServer((req, res) => {
   // Handle routes:
   // / -> Object Drawing Workshop (dist/index.html)
   // /clip -> Animation Clip Builder (ฃc.html)
+  // /test -> Integration test page
+  // /renderer -> Clip Renderer (dist/renderer.html)
   if (req.url === '/') {
     filePath = './dist/index.html';
   } else if (req.url === '/clip') {
     filePath = './ฃc.html';
+  } else if (req.url === '/test') {
+    filePath = './test-integration.html';
+  } else if (req.url === '/renderer') {
+    filePath = './dist/renderer.html';
   } else if (req.url.startsWith('/dist/')) {
     filePath = '.' + req.url;
   }

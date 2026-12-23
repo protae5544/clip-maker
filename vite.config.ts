@@ -27,6 +27,10 @@ export default defineConfig({
         if (existsSync('./public/index.html')) {
           copyFileSync('./public/index.html', './dist/index.html');
         }
+        // Copy public/renderer.html to dist/renderer.html
+        if (existsSync('./public/renderer.html')) {
+          copyFileSync('./public/renderer.html', './dist/renderer.html');
+        }
         // Copy ฃc.html to dist/clip.html
         if (existsSync('./ฃc.html')) {
           copyFileSync('./ฃc.html', './dist/clip.html');
