@@ -75,4 +75,6 @@ server.listen(PORT, () => {
   console.log(`Clip Maker Server running at http://localhost:${PORT}/`);
   console.log(`  Object Drawing Workshop: http://localhost:${PORT}/`);
   console.log(`  Clip Builder: http://localhost:${PORT}/clip`);
+  console.log(`  Renderer: http://localhost:${PORT}/renderer`);
+  console.log(`  Examples: http://localhost:${PORT}/examples/`);
 });

@@ -99,6 +99,7 @@
         เลือก blueprint.json (ถ้ามี)
       </label>
       <button onclick="loadExamples()">โหลดตัวอย่าง motor-gear</button>
+      <button onclick="loadPumpExample()">โหลดตัวอย่าง pump-cutaway</button>
     </div>
 
     <div id="status">รอการโหลดคลิป...</div>
@@ -150,6 +151,12 @@
       // Load from local server
       loadClip('/examples/motor-gear/clip.json');
       loadBlueprint('/examples/motor-gear/blueprint.json');
+    }
+
+    function loadPumpExample() {
+      // Load pump cutaway example
+      loadClip('/examples/pump-cutaway/clip.json');
+      loadBlueprint('/examples/pump-cutaway/blueprint.json');
     }
 
     async function loadClip(url) {

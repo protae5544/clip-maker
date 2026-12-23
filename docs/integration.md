@@ -219,7 +219,72 @@ const clip: Clip = {
 };
 ```
 
+## Video Production Schema (มาตรฐานหลักใหม่)
+
+`video-production-schema.ts` เป็น schema หลักใหม่ที่ครอบคลุมกว่า clip-schema เดิม ออกแบบมาสำหรับการผลิตวิดีโอจาก blueprint 3D
+
+### โครงสร้าง
+
+- **project**: ข้อมูลโปรเจกต์ (id, title, language, duration, aspect ratios, master output, audio, branding, captions)
+- **design**: การออกแบบ (visualStyle, typography, motion, sound, overlays)
+- **data**: ข้อมูล 3D (models, parts, flows, cameraPresets)
+- **scenes**: รายการฉากทั้งหมด (พร้อม narration, onScreenText, visual/camera/sceneState, audio, captions, export)
+- **qa**: รายการตรวจสอบคุณภาพ
+
+### Adapter: videoProductionToClip()
+
+Schema ใหม่เป็น superset ของ clip-schema เดิม ใช้ adapter แปลง:
+
+```typescript
+import { videoProductionToClip } from './integration/video-production-adapter';
+import type { VideoProductionSchema } from './schemas/video-production-schema';
+
+const schema: VideoProductionSchema = JSON.parse(jsonString);
+const clip = videoProductionToClip(schema);
+```
+
+Adapter ทำ:
+- แปลง `scenes[]` → `Scene[]` + `Shot[]`
+- แปลง `captions[]` → `NarrationSegment[]`
+- Map scene time start/end → shot timing
+- แปลง design settings → caption layout
+
+### ตัวอย่าง
+
+ดู `examples/pump-cutaway/`:
+- `production-schema.json` - Schema ใหม่ครบถ้วน (9 ฉากสำหรับปั๊มหอยโข่ง)
+- `blueprint.json` - Blueprint จาก demos.ts (demo ลำดับ 2)
+- `clip.json` - ผลลัพธ์จาก adapter (สร้างด้วย `generate-clip.ts`)
+
+### ข้อจำกัดของ Renderer
+
+Renderer ปัจจุบัน **ไม่รองรับ**ฟีเจอร์บางอย่างจาก schema ใหม่:
+
+- **ไม่รองรับ**: master output 3840×2160 60fps 10-bit (browser render ในขนาดที่ตั้งไว้)
+- **ไม่รองรับ**: music และ SFX playback (มีเฉพาะ Thai speech synthesis สำหรับ narration)
+- **ไม่รองรับ**: logo/branding asset compositing
+- **ไม่รองรับ**: sidecar SRT/VTT generation
+- **ไม่รองรับ**: camera preset semantics ที่ซับซ้อน (ใช้ preset จาก data.cameraPresets ได้ แต่ movement ไม่ถูก render)
+- **ไม่รองรับ**: cutaway/explode/flow/pressure overlays ใน sceneState (engine ไม่มี visual เหล่านี้)
+- **ไม่รองรับ**: full scene transitions และ visual motion directives
+
+Renderer ทำได้จริง:
+- โหลด blueprint และแสดงภาพ 3D line mode
+- เล่นคลิปตาม timing
+- แสดง captions
+- Thai speech synthesis สำหรับ narration
+- Browser WebM recording ผ่าน MediaRecorder
+
 ## Schema ที่ใช้ร่วมกัน
+
+### Video Production Schema (`schemas/video-production-schema.ts`) - มาตรฐานหลักใหม่
+
+- `VideoProductionSchema` - schema ครบถ้วนสำหรับการผลิตวิดีโอ
+- `Project` - ข้อมูลโปรเจกต์
+- `Design` - การออกแบบ (visualStyle, typography, motion, sound, overlays)
+- `Data` - ข้อมูล 3D (models, parts, flows, cameraPresets)
+- `Scene` - ฉากหนึ่ง (พร้อม narration, onScreenText, visual, audio, captions, export)
+- `QA` - รายการตรวจสอบคุณภาพ
 
 ### Blueprint Schema (`schemas/blueprint-schema.ts`)
 

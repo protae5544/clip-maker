@@ -138,10 +138,55 @@ const clipPlan: ClipPlan = {
 
 ## Schema ที่เกี่ยวข้อง
 
+- `schemas/video-production-schema.ts` - **Video Production Schema (มาตรฐานหลัก)** - ครอบคลุม project, design, data, scenes, และ QA
 - `schemas/director-schema.ts` - Script, Storyboard, ClipPlan, DirectorResult
 - `schemas/clip-brief-schema.ts` - ClipBrief (สำหรับ validateAgentBlueprint)
 - `schemas/blueprint-schema.ts` - RawBlueprint
-- `schemas/clip-schema.ts` - Clip
+- `schemas/clip-schema.ts` - Clip (schema เดิม ใช้โดย renderer)
+
+## Video Production Schema (มาตรฐานหลักใหม่)
+
+`video-production-schema.ts` เป็น schema หลักใหม่ที่ครอบคลุมกว่า clip-schema เดิม ออกแบบมาสำหรับการผลิตวิดีโอจาก blueprint 3D:
+
+### โครงสร้างหลัก
+
+- **project**: ข้อมูลโปรเจกต์ (id, title, language, duration, aspect ratios, master output, audio, branding, captions)
+- **design**: การออกแบบ (visualStyle, typography, motion, sound, overlays)
+- **data**: ข้อมูล 3D (models, parts, flows, cameraPresets)
+- **scenes**: รายการฉากทั้งหมด (พร้อม narration, onScreenText, visual/camera/sceneState, audio, captions, export)
+- **qa**: รายการตรวจสอบคุณภาพ
+
+### การใช้งาน
+
+1. สร้าง `production-schema.json` ตาม schema ใหม่
+2. ใช้ adapter `videoProductionToClip()` แปลงเป็น `clip-schema` เดิม
+3. ส่งผลลัพธ์ให้ renderer เล่น
+
+### ตัวอย่าง
+
+ดูตัวอย่างจริงใน `examples/pump-cutaway/`:
+- `production-schema.json` - Schema ใหม่ครบถ้วน (9 ฉากสำหรับปั๊มหอยโข่ง)
+- `blueprint.json` - Blueprint จาก demos.ts (demo ลำดับ 2)
+- `clip.json` - ผลลัพธ์จาก adapter (สร้างด้วย `generate-clip.ts`)
+
+### ข้อจำกัดของ Renderer
+
+Renderer ปัจจุบัน **ไม่รองรับ**ฟีเจอร์บางอย่างจาก schema ใหม่:
+
+- **ไม่รองรับ**: master output 3840×2160 60fps 10-bit (browser render ในขนาดที่ตั้งไว้)
+- **ไม่รองรับ**: music และ SFX playback (มีเฉพาะ Thai speech synthesis สำหรับ narration)
+- **ไม่รองรับ**: logo/branding asset compositing
+- **ไม่รองรับ**: sidecar SRT/VTT generation
+- **ไม่รองรับ**: camera preset semantics ที่ซับซ้อน (ใช้ preset จาก data.cameraPresets ได้ แต่ movement ไม่ถูก render)
+- **ไม่รองรับ**: cutaway/explode/flow/pressure overlays ใน sceneState (engine ไม่มี visual เหล่านี้)
+- **ไม่รองรับ**: full scene transitions และ visual motion directives
+
+Renderer ทำได้จริง:
+- โหลด blueprint และแสดงภาพ 3D line mode
+- เล่นคลิปตาม timing
+- แสดง captions
+- Thai speech synthesis สำหรับ narration
+- Browser WebM recording ผ่าน MediaRecorder
 
 ## ตัวอย่าง
 
