@@ -5,9 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Clip Renderer - เล่นคลิปแอนิเมชัน</title>
   <script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
+  <link rel="preload" href="/fonts/ibm-plex-sans-thai-thai-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/fonts/ibm-plex-sans-thai.css">
   <style>
     body {
-      font-family: 'Sarabun', 'Noto Sans Thai', sans-serif;
+      font-family: 'IBM Plex Sans Thai', 'Sarabun', 'Noto Sans Thai', sans-serif;
       background: #0b0e14;
       color: #f2f3f0;
       margin: 0;
@@ -177,7 +179,7 @@
       // วาด placeholder สำหรับ blueprint (ในความจริงต้องใช้ Three.js)
       if (blueprint) {
         ctx.fillStyle = '#2f7f93';
-        ctx.font = '32px Sarabun';
+        ctx.font = '32px "IBM Plex Sans Thai", sans-serif';
         ctx.fillText(`Blueprint: ${blueprint.title}`, 50, 100);
         
         // วาด parts placeholder
@@ -191,7 +193,7 @@
         }
       } else {
         ctx.fillStyle = '#f2f3f0';
-        ctx.font = '48px Sarabun';
+        ctx.font = '48px "IBM Plex Sans Thai", sans-serif';
         ctx.fillText('โหลด clip.json เพื่อเริ่มเล่น', canvas.width / 2 - 250, canvas.height / 2);
       }
 
