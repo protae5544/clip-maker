@@ -72,9 +72,60 @@ clip-maker/
 
 ## การใช้งาน
 
-### 1. แปลงบรีฟ+ภาพ → Blueprint (flow ใหม่)
+### 1. Agent เขียน Blueprint → Validate (flow แนะนำ)
 
-ใช้ `briefToBlueprint` แปลงบรีฟจากภาพ reference เป็น blueprint:
+Agent ดูภาพ reference + บรีฟ → เขียน RawBlueprint → validate:
+
+```typescript
+import { validateBlueprint, validateAgentBlueprint } from './integration/brief-to-blueprint';
+import type { RawBlueprint } from './schemas/blueprint-schema';
+import type { ClipBrief } from './schemas/clip-brief-schema';
+
+// Agent เขียน RawBlueprint (ตัวอย่าง)
+const blueprint: RawBlueprint = {
+  title: "มอเตอร์ขับเฟืองเดียว",
+  parts: [
+    { id: "motor", type: "motor", radius: 15, length: 52, speed: 3.6 },
+    { id: "gear1", type: "gear", teeth: 14, height: 9, radius: 9.8 },
+  ],
+  stages: [
+    { name: "มอเตอร์หมุนเฟือง", desc: "มอเตอร์ขับเฟืองเล็ก", focus: ["motor", "gear1"] },
+  ],
+};
+
+// Validate blueprint
+const validation = validateBlueprint(blueprint);
+console.log(validation);
+// {
+//   valid: true,
+//   errors: [],
+//   warnings: [],
+//   drawableParts: ["motor", "gear"],
+//   missingParts: []
+// }
+
+// หรือใช้ validateAgentBlueprint (รับ brief ด้วย)
+const brief: ClipBrief = {
+  title: "มอเตอร์ขับเฟืองเดียว",
+  description: "มอเตอร์ขับเฟืองเล็ก 14 ฟัน",
+  referenceImages: [],
+  requiredParts: ["motor", "gear"],
+};
+
+const result = validateAgentBlueprint(blueprint, brief);
+console.log(result);
+// {
+//   blueprint: RawBlueprint,
+//   source: "agent-generated",
+//   usedReferences: 0,
+//   missingParts: [],
+//   confidence: 1.0
+// }
+```
+
+### 2. แปลงบรีฟ+ภาพ → Blueprint (placeholder สำหรับอนาคต)
+
+ใช้ `briefToBlueprint` แปลงบรีฟจากภาพ reference เป็น blueprint (ยังเป็น placeholder):
 
 ```typescript
 import { briefToBlueprint, createBicycleBlueprint } from './integration/brief-to-blueprint';
@@ -82,10 +133,10 @@ import type { ClipBrief } from './schemas/clip-brief-schema';
 
 const brief: ClipBrief = {
   title: "ชุดเฟืองจักรยานด้านขวา",
-  description: "แสดงการทำงานของชุดเฟืองทดสองชั้น มอเตอร์ขับเฟืองเล็ก → เฟืองใหญ่ → เฟืองหลัง",
+  description: "แสดงการทำงานของชุดเฟืองทดสองชั้น",
   referenceImages: [
     {
-      url: "data:image/png;base64,...", // หรือ URL ของภาพ
+      url: "data:image/png;base64,...",
       description: "ภาพชุดเฟืองจักรยานด้านขวา",
       parts: ["gear", "chain", "wheel", "motor"]
     }
@@ -96,14 +147,7 @@ const brief: ClipBrief = {
 };
 
 const result = await briefToBlueprint(brief);
-console.log(result);
-// {
-//   blueprint: RawBlueprint,
-//   source: "hybrid",
-//   usedReferences: 1,
-//   missingParts: ["chain"], // ชิ้นส่วนที่ยังวาดไม่ได้
-//   confidence: 0.8
-// }
+// source: "api-generated" (placeholder)
 ```
 
 หรือใช้ blueprint ตัวอย่างสำหรับคลิปจักรยาน:
@@ -113,7 +157,7 @@ const bicycleBlueprint = createBicycleBlueprint();
 // blueprint พร้อม stages สำหรับคลิปจักรยาน
 ```
 
-### 2. สร้าง Blueprint (แบบดิบ)
+### 3. สร้าง Blueprint (แบบดิบ)
 
 ใช้ Object Drawing Workshop สร้างบลูพรินต์ของวัตถุ/ระบบ:
 

@@ -11,39 +11,49 @@
 
 ## Flow การทำงานใหม่: บรีฟ+ภาพ → Blueprint → คลิป
 
-Flow การทำงานใหม่ของเครื่องผลิตคลิป:
+Flow การทำงานใหม่ของเครื่องผลิตคลิป (รองรับ 2 ทาง):
 
 ```
 บรีฟ (คำอธิบาย) + ภาพ Reference
        ↓
-แปลงเป็น Blueprint (briefToBlueprint)
+    2 ทางสร้าง Blueprint:
+    ┌─────────────────┬─────────────────┐
+    │ agent-generated │ api-generated  │
+    │ (แนะนำ)        │ (placeholder)   │
+    └─────────────────┴─────────────────┘
+       ↓                   ↓
+ agent เขียน        vision model API
+ RawBlueprint       (อนาคต)
+       ↓                   ↓
+ validateBlueprint   validateBlueprint
+       ↓                   ↓
+ Object Drawing Workshop (วาดชิ้นส่วนตาม blueprint)
        ↓
-Object Drawing Workshop (วาดชิ้นส่วนตามภาพ)
+ Blueprint → Clip (blueprintToClip)
        ↓
-Blueprint → Clip (blueprintToClip)
-       ↓
-Animation Clip Builder (สร้างคลิปพร้อมบทพากย์)
+ Animation Clip Builder (สร้างคลิปพร้อมบทพากย์)
 ```
 
-### ขั้นตอน
+### ขั้นตอน (agent-generated path - แนะนำ)
 
 1. **รับบรีฟ**: คำอธิบายสิ่งที่ต้องการแสดง + ภาพ reference (ถ้ามี)
-2. **แปลงเป็น Blueprint**: ใช้ vision model อ่านภาพ → ระบุชิ้นส่วน → สร้าง RawBlueprint
-3. **วาดชิ้นส่วน**: Object Drawing Workshop วาดชิ้นส่วนตาม blueprint
-4. **แปลงเป็น Clip**: Adapter แปลง Blueprint เป็น Clip structure
-5. **สร้างคลิป**: Animation Clip Builder สร้าง animation พร้อมบทพากย์
+2. **Agent เขียน Blueprint**: Agent (Executor หรือ agent อื่น) ดูภาพ reference + บรีฟ → เขียน RawBlueprint JSON โดยตรง
+3. **Validate Blueprint**: `validateBlueprint` เช็ค field บังคับ, parts type เทียบ DRAWABLE_PART_TYPES
+4. **วาดชิ้นส่วน**: Object Drawing Workshop วาดชิ้นส่วนตาม blueprint
+5. **แปลงเป็น Clip**: Adapter แปลง Blueprint เป็น Clip structure
+6. **สร้างคลิป**: Animation Clip Builder สร้าง animation พร้อมบทพากย์
 
 ### Schema ที่เกี่ยวข้อง
 
 - `schemas/clip-brief-schema.ts` - ClipBrief (บรีฟ), ReferenceImage (ภาพ), BlueprintFromBriefResult
-- `integration/brief-to-blueprint.ts` - briefToBlueprint adapter (แปลงบรีฟ+ภาพ → blueprint)
-- `schemas/blueprint-schema.ts` - RawBlueprint (ผลลัพธ์)
+- `integration/brief-to-blueprint.ts` - validateBlueprint, validateAgentBlueprint, briefToBlueprint (placeholder)
+- `schemas/blueprint-schema.ts` - RawBlueprint (ผลลัพธ์), DRAWABLE_PART_TYPES, MISSING_PART_TYPES
 - `schemas/clip-schema.ts` - Clip (ผลลัพธ์สุดท้าย)
 
 ### ข้อจำกัด
 
-- **Vision input**: แอปรองรับภาพผ่าน `callJson` แล้ว (ใช้ Groq vision models ที่รองรับ)
-- **Vision model placeholder**: `briefToBlueprint` ยังเป็น placeholder ต้องเชื่อมต่อ vision model API จริง
+- **Agent-generated path**: ใช้ LLM ของ OpenBot provider อ่านภาพและเขียน blueprint โดยตรง ไม่ต้อง API key นอก
+- **api-generated path**: `briefToBlueprint` ยังเป็น placeholder สำหรับอนาคต
 - **Chain/spoke จักรยาน**: ยังวาดไม่ครบ - ใช้ tube/torus เป็น placeholder
 
 ## สิ่งที่วาดได้ครบแล้ว / ยังขาดอะไร

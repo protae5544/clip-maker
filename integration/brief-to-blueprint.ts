@@ -1,11 +1,80 @@
 /**
  * Adapter: แปลง ClipBrief + ReferenceImage → Blueprint
- * ใช้ vision model อ่านภาพแล้วสร้าง blueprint ที่ชิ้นส่วนตรงกับภาพ
+ * รองรับ 2 ทาง:
+ * 1. agent-generated: agent เขียน RawBlueprint โดยตรง
+ * 2. api-generated: placeholder สำหรับอนาคต
  */
 
 import type { ClipBrief, ReferenceImage, BlueprintFromBriefResult } from '../schemas/clip-brief-schema';
 import type { RawBlueprint } from '../schemas/blueprint-schema';
 import { DRAWABLE_PART_TYPES, MISSING_PART_TYPES } from '../schemas/blueprint-schema';
+
+/**
+ * ผลการ validate blueprint
+ */
+export interface ValidationResult {
+  valid: boolean;
+  errors: string[];
+  warnings: string[];
+  drawableParts: string[];
+  missingParts: string[];
+}
+
+/**
+ * Validate RawBlueprint ตาม schema
+ * เช็ค field บังคับ, parts type, และความสอดคล้องกับ DRAWABLE_PART_TYPES
+ */
+export function validateBlueprint(blueprint: RawBlueprint): ValidationResult {
+  const errors: string[] = [];
+  const warnings: string[] = [];
+  const drawableParts: string[] = [];
+  const missingParts: string[] = [];
+
+  // เช็ค field บังคับ
+  if (!blueprint.title || typeof blueprint.title !== 'string') {
+    errors.push('Blueprint ต้องมี title (string)');
+  }
+
+  // เช็ค parts
+  const parts = Array.isArray(blueprint.parts) ? blueprint.parts : [];
+  if (parts.length === 0) {
+    warnings.push('Blueprint ไม่มี parts');
+  }
+
+  // เช็คแต่ละ part
+  parts.forEach((part: any, i) => {
+    if (!part.type) {
+      errors.push(`Part #${i} ไม่มี type`);
+      return;
+    }
+
+    const type = String(part.type).toLowerCase();
+
+    // เช็คว่า type อยู่ใน DRAWABLE_PART_TYPES หรือไม่
+    if (DRAWABLE_PART_TYPES.includes(type as any)) {
+      drawableParts.push(type);
+    } else if (MISSING_PART_TYPES.includes(type as any)) {
+      missingParts.push(type);
+      warnings.push(`Part #${i} type "${type}" ยังวาดไม่ได้ (อยู่ใน MISSING_PART_TYPES)`);
+    } else {
+      warnings.push(`Part #${i} type "${type}" ไม่รู้จัก`);
+    }
+  });
+
+  // เช็ค stages
+  const stages = Array.isArray(blueprint.stages) ? blueprint.stages : [];
+  if (stages.length === 0) {
+    warnings.push('Blueprint ไม่มี stages');
+  }
+
+  return {
+    valid: errors.length === 0,
+    errors,
+    warnings,
+    drawableParts,
+    missingParts,
+  };
+}
 
 /**
  * แปลงภาพ reference เป็นคำอธิบายชิ้นส่วน (vision adapter placeholder)
@@ -27,7 +96,8 @@ async function describeImageParts(image: ReferenceImage): Promise<string[]> {
 }
 
 /**
- * สร้าง blueprint จาก brief + reference images
+ * สร้าง blueprint จาก brief + reference images (api-generated path)
+ * placeholder สำหรับอนาคต
  */
 export async function briefToBlueprint(brief: ClipBrief): Promise<BlueprintFromBriefResult> {
   const allParts: string[] = [];
@@ -75,10 +145,26 @@ export async function briefToBlueprint(brief: ClipBrief): Promise<BlueprintFromB
 
   return {
     blueprint,
-    source: 'hybrid', // ใช้ทั้ง text (description) และ parts จาก reference
+    source: 'api-generated', // placeholder สำหรับอนาคต
     usedReferences: usedReferences.length,
     missingParts: missing,
     confidence,
+  };
+}
+
+/**
+ * รับ blueprint ที่ agent เขียนแล้ว validate (agent-generated path)
+ * agent ดูภาพ reference + บรีฟ → เขียน RawBlueprint → validate → คืนผล
+ */
+export function validateAgentBlueprint(blueprint: RawBlueprint, brief: ClipBrief): BlueprintFromBriefResult {
+  const validation = validateBlueprint(blueprint);
+
+  return {
+    blueprint,
+    source: 'agent-generated',
+    usedReferences: brief.referenceImages.length,
+    missingParts: validation.missingParts,
+    confidence: validation.valid ? 1 - (validation.missingParts.length / Math.max((blueprint.parts?.length || 1), 1)) : 0,
   };
 }
 
