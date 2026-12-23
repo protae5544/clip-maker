@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Prepared } from "../engine/engine.js";
-import { buildClip, CLIP_LOOKS, defaultNarration, speakSeconds, stageTitle, type StagePlan } from "../lib/clipBuilder";
+import { buildClip, CLIP_LOOKS, defaultNarration, speakSeconds, stageTitle, validateClipPair, type StagePlan } from "../lib/clipBuilder";
 import type { RawBlueprint } from "../lib/demos";
 import { saveBlob } from "../lib/files";
 import { HANDOFF_LOAD, HANDOFF_READY, RENDERER_URL, stashHandoff, type ClipHandoff } from "../lib/handoff";
@@ -52,6 +52,10 @@ export function ClipPanel({ spec, info, name }: Props) {
   );
   latest.current = { clip: built.clip, blueprint: built.blueprint };
 
+  const checks = useMemo(() => validateClipPair(built.clip, built.blueprint), [built]);
+  const errors = checks.filter((c) => c.level === "error");
+  const warnings = checks.filter((c) => c.level === "warn");
+
   useEffect(() => {
     const onMessage = (e: MessageEvent) => {
       if (e.data?.type !== HANDOFF_READY) return;
@@ -94,7 +98,7 @@ export function ClipPanel({ spec, info, name }: Props) {
       aside={<span className="font-mono text-[13px] text-mute tabular-nums">{built.clip.scenes[0].shots.length} ฉาก · {built.clip.duration.toFixed(1)} วิ</span>}
     >
       <p className="text-sm leading-relaxed text-mute">
-        แปลงแบบนี้เป็นคลิปพากย์ไทย: Renderer จะวาดแบบ 3D ตัวจริงตามขั้นตอน เล่นเสียงพากย์และคำบรรยาย แล้วบันทึกเป็นวิดีโอ WebM ได้
+        แปลงแบบนี้เป็นคลิปพากย์ไทย: Renderer จะวาดแบบ 3D ตัวจริงตามขั้นตอน กล้องเคลื่อนตามแต่ละประโยคพากย์อย่างนุ่มนวลพร้อมคำบรรยาย แล้วเรนเดอร์เป็นวิดีโอ WebM ทีละเฟรม
       </p>
 
       <div className="flex flex-wrap items-start gap-x-5 gap-y-2">
@@ -163,6 +167,19 @@ export function ClipPanel({ spec, info, name }: Props) {
         <Button compact onClick={() => download("clip")}><DownloadIcon />clip.json</Button>
         <Button compact onClick={() => download("blueprint")}><DownloadIcon />blueprint.json</Button>
       </div>
+      {errors.length > 0 ? (
+        <ul role="alert" className="flex flex-col gap-1 text-[13px] leading-relaxed text-alarm">
+          {errors.map((c) => (
+            <li key={c.text}>• {c.text}</li>
+          ))}
+        </ul>
+      ) : (
+        <p className="text-[13px] leading-relaxed text-mute">
+          {warnings.length
+            ? `clip.json กับ blueprint.json ใช้ด้วยกันได้ (มีข้อสังเกต ${warnings.length} ข้อ: ${warnings[0].text})`
+            : `clip.json กับ blueprint.json เข้ากันพร้อมใช้ · id ${built.clip.id} ตรงกันทั้งสองไฟล์`}
+        </p>
+      )}
       <p className="text-[13px] leading-relaxed text-mute">
         วิดีโอที่บันทึกเป็นภาพพร้อมคำบรรยาย ส่วนเสียงพากย์ไทยใช้ฟังระหว่างเล่นใน Renderer
       </p>

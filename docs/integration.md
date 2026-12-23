@@ -241,6 +241,70 @@ const clip: Clip = {
 - `RenderStage` - ขั้นตอนการเรนเดอร์หนึ่ง
 - `OutputFormat` - รูปแบบ output (container, codecs, bitrate)
 
+## คลิปคุณภาพสูง: motion ตามคำบรรยาย และ clip.json ↔ blueprint.json ที่เข้ากัน
+
+คลิปที่Rendererเล่น/บันทึกมีสองไฟล์คู่กันคือ `clip.json` และ `blueprint.json` ทั้งคู่ใช้ `id` เดียวกัน:
+
+```
+clip.id == blueprint.id == shot.canvas.blueprintId == render_blueprint.input.source
+```
+
+### กติกาความเข้ากันของสองไฟล์
+
+- `shot.canvas.frames[].stage` ต้องเป็น index ใน `blueprint.stages` (หรือ `-1` = ภาพรวมทั้งชิ้นงาน)
+- `blueprint.stages[i].focus` ต้องอ้าง `id` ของชิ้นส่วน/ท่อที่มีอยู่จริงใน blueprint
+- ช็อตเรียงต่อกันไม่ทับเวลา และ `narration.segments` ต้องอยู่ในช่วง `[startTime, endTime]` ของช็อต
+- ตรวจอัตโนมัติด้วย `validateClipPair(clip, blueprint)` (ใช้อยู่ในการ์ด "สร้างคลิป" และ `scripts/build-examples.mjs`)
+
+### motion ใน clip.json
+
+`Clip.motion` เปิดการกำกับกล้องของ Renderer (ทุกช่องไม่บังคับ):
+
+```json
+"motion": { "enabled": true, "blend": 1.15, "sway": 5, "tilt": 1.6, "breathe": 0.03, "ease": "smooth" }
+```
+
+- `blend` ระยะเวลาเกลี่ยกล้องข้ามขั้นตอน (วินาที) — กล้องค่อย ๆ เคลื่อนจากกรอบภาพของขั้นก่อนไปขั้นถัดไปด้วย smootherstep ไม่มีการตัดภาพ
+- `sway` / `tilt` แอมพลิจูดกวาดซ้าย-ขวา/เงย-ก้ม (องศา) รอบชิ้นงาน
+- `breathe` ซูมเข้าเบา ๆ ตรงกลางแต่ละช่วงคำบรรยายแล้วผ่อนกลับ (ผูกกับจังหวะพากย์)
+
+แต่ละช็อตมีเส้นทางกล้องเชิงมุม สัมพัทธ์กับกรอบภาพที่ Engine จัดให้ของขั้นนั้น (จึงเข้ากับ blueprint ทุกแบบโดยไม่ต้องคำนวณพิกัดโลกเอง):
+
+```json
+"camera": { "type": "tracking", "ease": "smooth",
+  "orbit": { "from": { "yaw": -3.2, "pitch": 0.6, "zoom": 1.07 }, "to": { "yaw": 1.4, "pitch": -0.4, "zoom": 1.0 }, "ease": "smooth" } }
+```
+
+- `zoom` = ตัวคูณระยะกล้อง (1 = พอดีกรอบ, 1.07 = ถอยออก, 0.97 = เข้าใกล้)
+- ต่อ `to` ของช็อตหนึ่งเข้ากับ `from` ของช็อตถัดไปเพื่อให้กล้องเคลื่อนต่อเนื่องไม่สะดุด
+- ใช้ `from`/`to` เป็นพิกัดโลก (`CameraState`) แทน `orbit` ได้เมื่อต้องการคุมกล้องเองจากเครื่องมือภายนอก
+- `captions.animation.duration` ใช้กับ fade-in ของคำบรรยาย (บนจอและในไฟล์วิดีโอ พร้อม crossfade ระหว่างประโยค)
+
+### สร้างคู่ไฟล์จาก blueprint
+
+```typescript
+import { buildClip, validateClipPair } from './src/lib/clipBuilder';
+import { prepareBlueprint } from './src/engine/blueprint.js';
+
+const info = prepareBlueprint(blueprint);
+const { clip, blueprint: linked } = buildClip(blueprint, info, { fps: 30, motion: { sway: 5.5 } });
+const issues = validateClipPair(clip, linked); // [] = เข้ากันพร้อมใช้
+```
+
+ตัวอย่างที่สร้างด้วยสคริปต์ (`node scripts/build-examples.mjs`): `examples/gear-shift/` (จักรยาน 3 ฉาก 9 ช็อต) และ `examples/motor-gear/`
+
+### API ของ Engine ที่ Renderer ใช้
+
+- `setClock(t)` ตรึงนาฬิกาของชิ้นส่วนที่หมุนได้ไว้ที่เวลาไทม์ไลน์ (scrubbing/บันทึกได้ภาพตรงกันเป๊ะ)
+- `viewForStage(i)` กรอบภาพมาตรฐานของขั้นตอน (pos/target) — จุดตั้งต้นของเส้นทางกล้อง
+- `setCamera(pos, target)` ตั้งกล้องจากผู้กำกับ ยกเลิก tween เดิม
+- `setStage(i, immediate)` เปลี่ยนขั้นตอนแบบไม่ขยับกล้องเองเมื่อผู้กำกับคุมอยู่
+- `freeze(true)` + `step(dt)` เดินเฟรมทีละเฟรมสำหรับการบันทึก, `snapshot(scale, hold)` ถ่ายเฟรมที่ความละเอียด export
+
+### การบันทึกวิดีโอ
+
+Renderer เรนเดอร์ทีละเฟรมที่เวลา `i / fps` แน่นอน แล้วเข้ารหัสด้วย WebCodecs (VP9/VP8) ผ่าน `webm-muxer` — เฟรมตรงเวลาเสมอ ไม่ขึ้นกับความเร็วเครื่อง และได้บิตเรตตาม `renderPipeline.outputFormat.bitrate` ถ้าเบราว์เซอร์ไม่มี WebCodecs จะถอยไปใช้ MediaRecorder แบบเรียลไทม์ให้อัตโนมัติ
+
 ## Adapter Code
 
 ดูไฟล์ `integration/adapter.ts` สำหรับโค้ด adapter ขั้นต่ำที่ใช้จริง

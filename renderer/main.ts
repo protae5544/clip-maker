@@ -1,6 +1,8 @@
-import type { CaptionLayout, Clip, NarrationSegment, Shot } from "../schemas/clip-schema";
+import type { CaptionLayout, Clip, ClipMotion, EaseName, NarrationSegment, Shot } from "../schemas/clip-schema";
+import * as THREE from "three";
+import { ArrayBufferTarget, Muxer } from "webm-muxer";
 import { createEngine, type Engine, type Prepared, type ViewState } from "../src/engine/engine.js";
-import { DEFAULT_CAPTIONS } from "../src/lib/clipBuilder";
+import { DEFAULT_CAPTIONS, DEFAULT_MOTION } from "../src/lib/clipBuilder";
 import type { RawBlueprint } from "../src/lib/demos";
 import { HANDOFF_LOAD, HANDOFF_READY, readHandoff, type ClipHandoff } from "../src/lib/handoff";
 import "./style.css";
@@ -94,20 +96,170 @@ function lookFor(c: Clip | null): ViewState {
   return { ...LOOK, ...look, playing };
 }
 
+function motionFor(c: Clip | null): ClipMotion {
+  const render = c?.renderPipeline?.stages?.find((s) => s.name === "render_blueprint");
+  const fromPipe = (render?.parameters as { motion?: Partial<ClipMotion> } | undefined)?.motion ?? {};
+  return { ...DEFAULT_MOTION, ...fromPipe, ...(c?.motion ?? {}) };
+}
+
 function setStatus(text: string, error = false) {
   statusEl.textContent = text;
   statusEl.classList.toggle("error", error);
 }
 
+/* ---------- ผู้กำกับกล้อง ---------- */
+
+const DEG = Math.PI / 180;
+const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
+
+function ease(kind: EaseName | undefined, x: number) {
+  const t = clamp01(x);
+  switch (kind) {
+    case "linear":
+      return t;
+    case "in":
+      return t * t * t;
+    case "out":
+      return 1 - Math.pow(1 - t, 3);
+    case "inOut":
+      return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+    default:
+      return t * t * t * (t * (t * 6 - 15) + 10);
+  }
+}
+
+interface StageView {
+  pos: THREE.Vector3;
+  target: THREE.Vector3;
+}
+
+let viewCache = new Map<number, StageView>();
+const camPos = new THREE.Vector3();
+const camTarget = new THREE.Vector3();
+const camOffset = new THREE.Vector3();
+const absFrom = new THREE.Vector3();
+const absTo = new THREE.Vector3();
+const camSpherical = new THREE.Spherical();
+
+function resetDirector() {
+  viewCache = new Map();
+}
+
+function directorOn(): boolean {
+  return Boolean(clip && blueprint && engine && prepared && motionFor(clip).enabled !== false);
+}
+
+function viewOf(stageIndex: number): StageView {
+  const hit = viewCache.get(stageIndex);
+  if (hit) return hit;
+  const got = engine?.viewForStage(stageIndex);
+  const view: StageView = got
+    ? { pos: new THREE.Vector3(got.pos[0], got.pos[1], got.pos[2]), target: new THREE.Vector3(got.target[0], got.target[1], got.target[2]) }
+    : { pos: new THREE.Vector3(110, 80, 150), target: new THREE.Vector3() };
+  viewCache.set(stageIndex, view);
+  return view;
+}
+
+/** ตำแหน่งกล้องที่เวลา t: เกลี่ยกรอบภาพข้ามขั้นตอนแบบนุ่ม + โคจรเบา ๆ + ซูมตามจังหวะคำบรรยาย */
+function cameraAt(t: number): { pos: THREE.Vector3; target: THREE.Vector3 } | null {
+  if (!directorOn()) return null;
+  const shots = allShots();
+  if (!shots.length) return null;
+  const motion = motionFor(clip);
+  const blend = Math.max(0.05, motion.blend ?? 1.15);
+
+  // 1) น้ำหนักของแต่ละช็อต: smootherstep รอบรอยต่อ ทำให้ตำแหน่งและความเร็วกล้องต่อเนื่องทุกจุด
+  camPos.set(0, 0, 0);
+  camTarget.set(0, 0, 0);
+  let weightSum = 0;
+  const last = shots.length - 1;
+  const boundary = (k: number) => ease("smooth", (t - shots[k].shot.startTime) / blend + 0.5);
+  for (let k = 0; k <= last; k++) {
+    const lo = k === 0 ? 0 : boundary(k);
+    const hi = k === last ? 0 : boundary(k + 1);
+    const w = k === 0 ? 1 - hi : k === last ? lo : lo - hi;
+    if (w <= 0) continue;
+    const view = viewOf(stageOf(shots[k], shots[k].shot.startTime));
+    camPos.addScaledVector(view.pos, w);
+    camTarget.addScaledVector(view.target, w);
+    weightSum += w;
+  }
+  if (weightSum > 0) {
+    camPos.divideScalar(weightSum);
+    camTarget.divideScalar(weightSum);
+  }
+
+  const cur = shotAt(t) ?? shots[last];
+  const span = Math.max(1e-3, cur.shot.endTime - cur.shot.startTime);
+  const camShot = cur.shot.camera;
+  let yaw = 0;
+  let pitch = 0;
+  let zoom = 1;
+
+  if (camShot?.orbit) {
+    const from = camShot.orbit.from ?? {};
+    const to = camShot.orbit.to ?? from;
+    const e = ease(camShot.orbit.ease ?? camShot.ease ?? motion.ease, (t - cur.shot.startTime) / span);
+    yaw = (from.yaw ?? 0) + ((to.yaw ?? from.yaw ?? 0) - (from.yaw ?? 0)) * e;
+    pitch = (from.pitch ?? 0) + ((to.pitch ?? from.pitch ?? 0) - (from.pitch ?? 0)) * e;
+    const z0 = from.zoom ?? 1;
+    zoom = z0 + ((to.zoom ?? z0) - z0) * e;
+  } else if (camShot?.from && camShot?.to) {
+    const e = ease(camShot.ease ?? motion.ease, (t - cur.shot.startTime) / span);
+    absFrom.set(...camShot.from.position);
+    absTo.set(...camShot.to.position);
+    camPos.lerpVectors(absFrom, absTo, e);
+    absFrom.set(...camShot.from.target);
+    absTo.set(...camShot.to.target);
+    camTarget.lerpVectors(absFrom, absTo, e);
+  }
+
+  // 2) หายใจตามจังหวะพากย์: กลางแต่ละประโยคกล้องขยับเข้าเล็กน้อยแล้วผ่อนกลับ (ความเร็วเป็นศูนย์ที่รอยต่อประโยค)
+  const breathe = Math.max(0, motion.breathe ?? 0);
+  if (breathe > 0) {
+    const segs = cur.shot.narration?.segments ?? [];
+    const seg = segs.find((s) => t >= s.startTime && t < s.endTime) ?? (t >= cur.shot.endTime ? segs[segs.length - 1] : segs[0]);
+    if (seg && seg.endTime > seg.startTime) {
+      const p = clamp01((t - seg.startTime) / (seg.endTime - seg.startTime));
+      zoom *= 1 - breathe * Math.pow(Math.sin(Math.PI * p), 2);
+    }
+  }
+
+  camOffset.copy(camPos).sub(camTarget);
+  camSpherical.setFromVector3(camOffset);
+  camSpherical.theta += yaw * DEG;
+  camSpherical.phi = Math.min(Math.PI - 0.14, Math.max(0.14, camSpherical.phi - pitch * DEG));
+  camSpherical.radius *= zoom;
+  camOffset.setFromSpherical(camSpherical).add(camTarget);
+  return { pos: camOffset.clone(), target: camTarget.clone() };
+}
+
+function driveCamera(t: number) {
+  if (!engine || !prepared) return;
+  engine.setClock(t);
+  const cam = cameraAt(t);
+  if (cam) engine.setCamera([cam.pos.x, cam.pos.y, cam.pos.z], [cam.target.x, cam.target.y, cam.target.z]);
+}
+
 /* ---------- เสียงพากย์ ---------- */
 
-function speak(text: string) {
+const THAI_CHARS_PER_SEC = 12.5;
+
+/** เทียบอัตราการพูดกับเวลาของแต่ละช่วงคำบรรยาย เพื่อให้เสียงจบพอดีกับภาพ */
+function speechRate(text: string, seconds: number) {
+  const chars = text.replace(/\s+/g, "").length;
+  if (!chars || !(seconds > 0)) return 1;
+  const natural = 0.55 + chars / THAI_CHARS_PER_SEC;
+  return Math.min(1.35, Math.max(0.78, Math.round((natural / seconds) * 100) / 100));
+}
+
+function speak(text: string, seconds = 0) {
   const synth = window.speechSynthesis;
   if (!synth || !text || !ttsOn || exporting) return;
   synth.cancel();
   const utter = new SpeechSynthesisUtterance(text);
   utter.lang = "th-TH";
-  utter.rate = 1;
+  utter.rate = speechRate(text, seconds);
   utter.pitch = 1;
   const voice = synth.getVoices().find((v) => v.lang?.toLowerCase().startsWith("th"));
   if (voice) utter.voice = voice;
@@ -132,6 +284,12 @@ function layoutCaptions(c: Clip | null): CaptionLayout | null {
   return { ...DEFAULT_CAPTIONS };
 }
 
+/** ช่องคำบรรยาย: ถ้ามีกรอบชื่อแบบมุมขวาล่าง ให้ย้ายคำบรรยายไปกึ่งกลางฝั่งซ้ายเพื่อไม่ให้ทับกัน */
+function captionFrame() {
+  const sheet = engine?.sheetHeight?.() ?? 0;
+  return sheet > 0 ? { center: 0.31, maxFrac: 0.58 } : { center: 0.5, maxFrac: 0.86 };
+}
+
 function styleCaptions() {
   if (!captionLayout) {
     captionEl.style.display = "none";
@@ -141,19 +299,22 @@ function styleCaptions() {
   const resW = clip?.resolution?.[0] ?? 1920;
   const k = Math.max(0.35, stage.clientWidth / resW);
   const l = captionLayout;
+  const frame = captionFrame();
   const [pt, pr, pb, pl] = l.padding ?? [16, 30, 16, 30];
   captionEl.style.fontSize = `${Math.max(13, l.fontSize * k)}px`;
   captionEl.style.lineHeight = String(l.lineHeight ?? 1.45);
   captionEl.style.color = l.color || "#ffffff";
   captionEl.style.background = l.backgroundColor || "transparent";
   captionEl.style.padding = `${pt * k}px ${pr * k}px ${pb * k}px ${pl * k}px`;
-  captionEl.style.maxWidth = `${Math.min(100, ((l.maxWidth || 1400) / resW) * 100)}%`;
+  captionEl.style.left = `${frame.center * 100}%`;
+  captionEl.style.maxWidth = `${Math.min(frame.maxFrac * 100, ((l.maxWidth || 1400) / resW) * 100)}%`;
   captionEl.style.bottom = l.position === "top" || l.position === "middle" ? "" : `${Math.max(10, 56 * k)}px`;
   captionEl.style.top = l.position === "top" ? `${Math.max(10, 44 * k)}px` : l.position === "middle" ? "50%" : "";
   captionEl.style.transform = l.position === "middle" ? "translate(-50%, -50%)" : "translateX(-50%)";
 }
 
 function showCaption(text: string) {
+  if (captionEl.classList.contains("show") && captionEl.textContent === text) return;
   captionEl.textContent = text;
   captionEl.classList.toggle("show", Boolean(text) && !exporting);
 }
@@ -183,15 +344,16 @@ function applyTime(t: number, opts: { reveal?: boolean } = {}) {
     const nextStage = stageOf(ref, time);
     if (nextStage !== activeStage) {
       activeStage = nextStage;
-      if (engine && prepared) engine.setStage(nextStage);
+      if (engine && prepared) engine.setStage(nextStage, directorOn());
     }
     if (opts.reveal && engine) engine.redraw();
+    driveCamera(time);
     const seg = segmentAt(ref.shot, time);
     const key = `${ref.shot.id}|${seg?.startTime ?? ""}|${seg?.text ?? ""}`;
     if (key !== activeSegKey) {
       activeSegKey = key;
       showCaption(seg?.text ?? "");
-      if (playing && seg?.text) speak(seg.text);
+      if (playing && seg?.text) speak(seg.text, seg.endTime - seg.startTime);
     }
     if (ref.shot.id !== activeShotId) {
       activeShotId = ref.shot.id;
@@ -287,10 +449,12 @@ function loadBlueprint(bp: RawBlueprint) {
     return;
   }
   engine.set(lookFor(clip));
+  resetDirector();
   activeStage = Number.NaN;
   activeSegKey = "";
   activeShotId = "";
   emptyEl.hidden = true;
+  styleCaptions();
   applyTime(Math.min(time, duration), { reveal: true });
   syncReady();
 }
@@ -335,8 +499,9 @@ function renderShots() {
     li.append(btn);
     shotList.append(li);
   });
+  const segs = list.reduce((n, r) => n + (r.shot.narration?.segments?.length ?? 0), 1);
   sideNote.textContent = list.length
-    ? `คลิปนี้มี ${list.length} ช็อต เลือกช็อตเพื่อกระโดดไปดูได้ เสียงพากย์ใช้เสียงไทยของเบราว์เซอร์`
+    ? `คลิปนี้มี ${list.length} ช็อต ${segs} ช่วงคำบรรยาย กล้องจะเคลื่อนตามแต่ละประโยคให้เอง เลือกช็อตเพื่อกระโดดไปดูได้`
     : "ยังไม่มีคลิปในเครื่อง เปิดไฟล์จากแท็บสร้างคลิป หรือโหลดตัวอย่างก่อน";
 }
 
@@ -348,6 +513,7 @@ function applyClip(next: Clip | null) {
   activeStage = Number.NaN;
   time = 0;
   duration = next?.duration ?? 0;
+  resetDirector();
   if (next) {
     const shotCount = allShots().length;
     titleEl.textContent = next.title || "คลิปไม่มีชื่อ";
@@ -395,11 +561,11 @@ async function fetchJson(url: string): Promise<unknown> {
 }
 
 async function loadExample() {
-  setStatus("กำลังโหลดตัวอย่าง motor-gear…");
+  setStatus("กำลังโหลดตัวอย่าง gear-shift…");
   try {
     const [clipData, blueprintData] = await Promise.all([
-      fetchJson("/examples/motor-gear/clip.json"),
-      fetchJson("/examples/motor-gear/blueprint.json"),
+      fetchJson("/examples/gear-shift/clip.json"),
+      fetchJson("/examples/gear-shift/blueprint.json"),
     ]);
     setBoth({ clip: clipData as Clip, blueprint: blueprintData as RawBlueprint });
     setStatus("โหลดตัวอย่างแล้ว กดเล่นได้เลย");
@@ -450,16 +616,47 @@ function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: numbe
   ctx.closePath();
 }
 
-function drawCaptionOnCanvas(ctx: CanvasRenderingContext2D, text: string, W: number, H: number) {
+interface CaptionLayer {
+  text: string;
+  alpha: number;
+  /** ระยะยกขึ้นเป็นสัดส่วนของความสูงภาพ (บวก = ยังต่ำอยู่ แล้วจะเลื่อนขึ้น) */
+  rise: number;
+}
+
+/** คำบรรยายที่เวลา t: ประโยคใหม่จางเข้า-ยกขึ้นช้า ๆ พร้อมประโยคเก่าจางออก (crossfade) */
+function captionLayers(t: number): CaptionLayer[] {
+  const ref = shotAt(t);
+  if (!ref || !captionLayout) return [];
+  const segs = ref.shot.narration?.segments ?? [];
+  if (!segs.length) {
+    const text = ref.shot.narration?.text ?? "";
+    return text ? [{ text, alpha: 1, rise: 0 }] : [];
+  }
+  const idx = segs.findIndex((s) => t >= s.startTime && t < s.endTime);
+  if (idx < 0) return [];
+  const seg = segs[idx];
+  const dur = Math.max(0.05, captionLayout.animation?.duration ?? 0.28);
+  const k = ease("out", (t - seg.startTime) / dur);
+  const layers: CaptionLayer[] = [];
+  if (idx > 0 && k < 1) layers.push({ text: segs[idx - 1].text, alpha: 1 - k, rise: 0 });
+  layers.push({ text: seg.text, alpha: k, rise: (1 - k) * 0.014 });
+  return layers.filter((l) => l.text && l.alpha > 0.01);
+}
+
+function drawCaptionOnCanvas(ctx: CanvasRenderingContext2D, text: string, W: number, H: number, alpha = 1, rise = 0) {
   const l = captionLayout ?? DEFAULT_CAPTIONS;
   const resW = clip?.resolution?.[0] ?? 1920;
   const k = W / resW;
   const size = Math.max(14, l.fontSize * k);
+  const frame = captionFrame();
+  const centerX = W * frame.center;
+  const maxBox = W * frame.maxFrac;
   ctx.save();
+  ctx.globalAlpha = alpha;
   ctx.font = `500 ${size}px "IBM Plex Sans Thai", sans-serif`;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  const maxW = (l.maxWidth || 1400) * k;
+  const maxW = Math.min(maxBox - 40, (l.maxWidth || 1400) * k);
   const lines: string[] = [];
   let line = "";
   for (const ch of text.replace(/\s+/g, " ").trim()) {
@@ -478,17 +675,45 @@ function drawCaptionOnCanvas(ctx: CanvasRenderingContext2D, text: string, W: num
   const padX = pr * k;
   const padY = pt * k;
   const textW = Math.max(...lines.map((s) => ctx.measureText(s).width));
-  const boxW = Math.min(W - 40, textW + padX * 2);
+  const boxW = Math.min(maxBox, textW + padX * 2);
   const boxH = lines.length * lineH + padY + pb * k;
   const margin = 46 * k;
-  const x = (W - boxW) / 2;
-  const y = l.position === "top" ? margin : l.position === "middle" ? (H - boxH) / 2 : H - boxH - margin;
+  const x = centerX - boxW / 2;
+  const y = (l.position === "top" ? margin : l.position === "middle" ? (H - boxH) / 2 : H - boxH - margin) + rise * H;
   ctx.fillStyle = l.backgroundColor || "rgba(11,14,20,0.82)";
   roundRect(ctx, x, y, boxW, boxH, 8 * k);
   ctx.fill();
   ctx.fillStyle = l.color || "#ffffff";
-  lines.forEach((s, i) => ctx.fillText(s, W / 2, y + padY + lineH * i + lineH / 2));
+  lines.forEach((s, i) => ctx.fillText(s, centerX, y + padY + lineH * i + lineH / 2));
   ctx.restore();
+}
+
+function drawCaptionsAt(ctx: CanvasRenderingContext2D, t: number, W: number, H: number) {
+  for (const layer of captionLayers(t)) drawCaptionOnCanvas(ctx, layer.text, W, H, layer.alpha, layer.rise);
+}
+
+/* ---------- บันทึกวิดีโอ ---------- */
+
+interface EncoderChoice {
+  codec: string;
+  muxer: "V_VP9" | "V_VP8";
+}
+
+async function pickEncoder(W: number, H: number, fps: number): Promise<EncoderChoice | null> {
+  if (typeof VideoEncoder === "undefined" || typeof VideoFrame === "undefined") return null;
+  const candidates: EncoderChoice[] = [
+    { codec: "vp09.00.10.08", muxer: "V_VP9" },
+    { codec: "vp8", muxer: "V_VP8" },
+  ];
+  for (const c of candidates) {
+    try {
+      const res = await VideoEncoder.isConfigSupported({ codec: c.codec, width: W, height: H, bitrate: 8_000_000, framerate: fps });
+      if (res.supported) return c;
+    } catch {
+      // รหัสนี้ไม่รองรับ ลองตัวถัดไป
+    }
+  }
+  return null;
 }
 
 function pickMime() {
@@ -496,9 +721,156 @@ function pickMime() {
   return options.find((m) => typeof MediaRecorder !== "undefined" && MediaRecorder.isTypeSupported(m)) ?? "";
 }
 
+function exportSize(c: Clip) {
+  const W = Math.min(1600, c.resolution?.[0] ?? 1600);
+  const H = Math.round((W * (c.resolution?.[1] ?? 1080)) / (c.resolution?.[0] ?? 1920));
+  return { W, H };
+}
+
+let exportStage = Number.NaN;
+
+function drawComposite(ctx: CanvasRenderingContext2D, W: number, H: number, t: number) {
+  if (!engine) return;
+  const scale = W / Math.max(1, stage.clientWidth);
+  const snap = engine.snapshot(scale, true);
+  ctx.fillStyle = "#0b0e14";
+  ctx.fillRect(0, 0, W, H);
+  if (snap) ctx.drawImage(snap, 0, 0, W, H);
+  drawCaptionsAt(ctx, t, W, H);
+}
+
+/** เตรียมเอนจินให้เริ่มจากเฟรมแรกเหมือนกันทุกครั้ง: โฟกัสเข้าที่ก่อน แล้วค่อยเริ่มวาดเส้นใหม่ */
+function primeEngineForExport() {
+  if (!engine) return;
+  exportStage = Number.NaN;
+  engine.set({ playing: true });
+  engine.setClock(0);
+  const first = shotAt(0);
+  if (first) {
+    const st = stageOf(first, 0);
+    exportStage = st;
+    engine.setStage(st, true);
+  }
+  for (let k = 0; k < 12; k++) engine.step(0.08);
+  engine.redraw();
+  engine.setStage(exportStage, true);
+}
+
+/**
+ * อัดเฟรมแบบกำหนดเวลาเองทีละเฟรม (WebCodecs) — ไม่ขึ้นกับความเร็วเครื่อง
+ * เฟรมทุกเฟรมอยู่ที่ i/fps เป๊ะ ภาพนิ่งไม่กระตุก และได้บิตเรตสูงกว่า MediaRecorder
+ */
+async function encodeFrames(enc: EncoderChoice, comp: HTMLCanvasElement, ctx: CanvasRenderingContext2D, W: number, H: number, fps: number): Promise<Blob | null> {
+  const c = clip;
+  const eng = engine;
+  if (!c || !eng) return null;
+  const kbps = Math.max(2000, Math.min(20000, c.renderPipeline?.outputFormat?.bitrate ?? 8000));
+  const target = new ArrayBufferTarget();
+  const muxer = new Muxer({ target, video: { codec: enc.muxer, width: W, height: H, frameRate: fps } });
+  let failure: unknown = null;
+  const encoder = new VideoEncoder({
+    output: (chunk, meta) => muxer.addVideoChunk(chunk, meta),
+    error: (e) => {
+      failure = e;
+    },
+  });
+  encoder.configure({ codec: enc.codec, width: W, height: H, bitrate: kbps * 1000, framerate: fps });
+
+  const total = Math.max(1, Math.round(c.duration * fps));
+  const keyEvery = Math.max(1, Math.round(fps * 2));
+  eng.freeze(true);
+  primeEngineForExport();
+
+  let aborted = false;
+  for (let i = 0; i < total; i++) {
+    if (exportAbort) {
+      aborted = true;
+      break;
+    }
+    const t = i / fps;
+    applyTime(t);
+    eng.step(1 / fps);
+    drawComposite(ctx, W, H, t);
+    const frame = new VideoFrame(comp, { timestamp: Math.round((i * 1e6) / fps), duration: Math.round(1e6 / fps) });
+    encoder.encode(frame, { keyFrame: i % keyEvery === 0 });
+    frame.close();
+    if (failure) break;
+    if (i % 4 === 0) {
+      recordText.textContent = `กำลังเรนเดอร์ ${Math.round(((i + 1) / total) * 100)}% (${i + 1}/${total} เฟรม)`;
+      while (encoder.encodeQueueSize > 6 && !exportAbort) await new Promise((r) => setTimeout(r, 4));
+      await new Promise((r) => setTimeout(r, 0));
+    }
+  }
+
+  if (aborted || exportAbort) {
+    try {
+      encoder.close();
+    } catch {
+      // ปิด encoder ที่ยังทำงานไม่จบ
+    }
+    return null;
+  }
+  await encoder.flush();
+  encoder.close();
+  if (failure) throw failure;
+  muxer.finalize();
+  return new Blob([target.buffer], { type: "video/webm" });
+}
+
+/** ทางสำรองสำหรับเบราว์เซอร์ที่ไม่มี WebCodecs: อัดตามเวลาจริงด้วย MediaRecorder */
+async function recordRealtime(comp: HTMLCanvasElement, ctx: CanvasRenderingContext2D, W: number, H: number, fps: number): Promise<Blob | null> {
+  const c = clip;
+  const eng = engine;
+  if (!c || !eng || typeof MediaRecorder === "undefined") return null;
+  eng.freeze(false);
+  primeEngineForExport();
+  const stream = comp.captureStream(fps);
+  const mime = pickMime();
+  const recorder = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: 7_000_000 } : { videoBitsPerSecond: 7_000_000 });
+  const chunks: Blob[] = [];
+  recorder.ondataavailable = (e) => {
+    if (e.data.size) chunks.push(e.data);
+  };
+  const stopped = new Promise<void>((resolve) => {
+    recorder.onstop = () => resolve();
+  });
+
+  setStatus("กำลังบันทึกวิดีโอแบบเรียลไทม์ ห้ามสลับแท็บจนกว่าจะเสร็จ");
+  applyTime(0);
+  drawComposite(ctx, W, H, 0);
+  recorder.start(250);
+  const started = performance.now();
+
+  await new Promise<void>((resolve) => {
+    const step = () => {
+      if (exportAbort) {
+        resolve();
+        return;
+      }
+      const t = (performance.now() - started) / 1000;
+      const at = Math.min(t, c.duration);
+      applyTime(at);
+      drawComposite(ctx, W, H, at);
+      recordText.textContent = `กำลังบันทึก ${Math.min(100, Math.round((t / c.duration) * 100))}%`;
+      if (t >= c.duration) {
+        resolve();
+        return;
+      }
+      requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  });
+
+  if (!exportAbort) await new Promise((r) => setTimeout(r, 140));
+  recorder.stop();
+  await stopped;
+  if (exportAbort) return null;
+  return new Blob(chunks, { type: mime || "video/webm" });
+}
+
 async function exportVideo() {
   if (!clip || !blueprint || !engine || !prepared || exporting) return;
-  if (typeof MediaRecorder === "undefined") {
+  if (typeof VideoEncoder === "undefined" && typeof MediaRecorder === "undefined") {
     setStatus("เบราว์เซอร์นี้บันทึกวิดีโอไม่ได้ ลองใช้ Chrome หรือ Edge", true);
     return;
   }
@@ -512,17 +884,18 @@ async function exportVideo() {
   captionEl.classList.remove("show");
   stage.classList.add("exporting");
   recordingEl.hidden = false;
-  recordText.textContent = "กำลังบันทึก 0%";
+  recordText.textContent = "กำลังเตรียมการบันทึก…";
   exportBtn.disabled = true;
   playBtn.disabled = true;
   restartBtn.disabled = true;
   seekEl.disabled = true;
 
-  const W = Math.min(1600, c.resolution?.[0] ?? 1600);
-  const H = Math.round((W * (c.resolution?.[1] ?? 1080)) / (c.resolution?.[0] ?? 1920));
+  const { W, H } = exportSize(c);
   const comp = document.createElement("canvas");
   comp.width = W;
   comp.height = H;
+  comp.className = "export-peek";
+  stage.append(comp);
   const ctx = comp.getContext("2d");
   if (!ctx) {
     finishExportUi();
@@ -530,85 +903,35 @@ async function exportVideo() {
   }
 
   const fps = c.fps || 30;
-  const stream = comp.captureStream(fps);
-  const mime = pickMime();
-  const recorder = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: 7_000_000 } : { videoBitsPerSecond: 7_000_000 });
-  const chunks: Blob[] = [];
-  recorder.ondataavailable = (e) => {
-    if (e.data.size) chunks.push(e.data);
-  };
-  const stopped = new Promise<void>((resolve) => {
-    recorder.onstop = () => resolve();
-  });
-
-  eng.set({ playing: true });
-  let exportStage = Number.NaN;
-  let revealed = false;
-
-  const drawFrame = (t: number) => {
-    if (!eng) return;
-    const ref = shotAt(t);
-    if (ref) {
-      const nextStage = stageOf(ref, t);
-      if (nextStage !== exportStage) {
-        exportStage = nextStage;
-        eng.setStage(nextStage);
-      }
-      if (!revealed && t < 0.06) {
-        eng.redraw();
-        revealed = true;
-      }
+  const enc = await pickEncoder(W, H, fps);
+  let blob: Blob | null = null;
+  let method = "";
+  if (enc) {
+    setStatus("กำลังเรนเดอร์ทีละเฟรมแบบไม่ต้องรอเวลาจริง…");
+    try {
+      blob = await encodeFrames(enc, comp, ctx, W, H, fps);
+      method = enc.muxer === "V_VP9" ? "VP9" : "VP8";
+    } catch (err) {
+      console.warn("[v0] WebCodecs export ล้มเหลว จะลองแบบเรียลไทม์แทน:", err);
+      blob = null;
     }
-    const scale = W / Math.max(1, stage.clientWidth);
-    const snap = eng.snapshot(scale);
-    ctx.fillStyle = "#0b0e14";
-    ctx.fillRect(0, 0, W, H);
-    if (snap) ctx.drawImage(snap, 0, 0, W, H);
-    if (ref && captionLayout) {
-      const seg = segmentAt(ref.shot, t);
-      if (seg?.text) drawCaptionOnCanvas(ctx, seg.text, W, H);
-    }
-  };
-
-  setStatus("กำลังบันทึกวิดีโอแบบเรียลไทม์ ห้ามสลับแท็บจนกว่าจะเสร็จ");
-  drawFrame(0);
-  recorder.start(250);
-  const started = performance.now();
-
-  await new Promise<void>((resolve) => {
-    const step = () => {
-      if (exportAbort) {
-        resolve();
-        return;
-      }
-      const t = (performance.now() - started) / 1000;
-      const at = Math.min(t, c.duration);
-      drawFrame(at);
-      recordText.textContent = `กำลังบันทึก ${Math.min(100, Math.round((t / c.duration) * 100))}%`;
-      if (t >= c.duration) {
-        resolve();
-        return;
-      }
-      requestAnimationFrame(step);
-    };
-    requestAnimationFrame(step);
-  });
-
-  if (!exportAbort) {
-    await new Promise((r) => setTimeout(r, 140));
   }
-  recorder.stop();
-  await stopped;
+  if (!blob && !exportAbort) {
+    blob = await recordRealtime(comp, ctx, W, H, fps);
+    method = "MediaRecorder";
+  }
 
+  eng.freeze(false);
   eng.set({ playing: false });
   finishExportUi();
 
   if (exportAbort) {
     setStatus("ยกเลิกการบันทึกแล้ว");
+    activeStage = Number.NaN;
+    applyTime(time, { reveal: true });
     return;
   }
-  const blob = new Blob(chunks, { type: mime || "video/webm" });
-  if (!blob.size) {
+  if (!blob || !blob.size) {
     setStatus("บันทึกไม่สำเร็จ ไม่มีข้อมูลวิดีโอ", true);
     return;
   }
@@ -620,7 +943,8 @@ async function exportVideo() {
   link.click();
   link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 30_000);
-  setStatus(`บันทึกวิดีโอแล้ว (${W}×${H} · ${c.duration.toFixed(1)} วิ · ไม่มีเสียงพากย์ในไฟล์)`);
+  const mb = (blob.size / 1_048_576).toFixed(1);
+  setStatus(`บันทึกวิดีโอแล้ว (${W}×${H} · ${c.duration.toFixed(1)} วิ · ${fps} fps · ${mb} MB · ${method})`);
   time = 0;
   activeStage = Number.NaN;
   applyTime(0, { reveal: true });
@@ -629,6 +953,7 @@ async function exportVideo() {
 function finishExportUi() {
   exporting = false;
   recordingEl.hidden = true;
+  stage.querySelector(".export-peek")?.remove();
   stage.classList.remove("exporting");
   exportBtn.disabled = !(clip && blueprint && engine && prepared);
   syncReady();
@@ -681,7 +1006,10 @@ window.addEventListener("keydown", (e) => {
   }
 });
 
-new ResizeObserver(() => styleCaptions()).observe(stage);
+new ResizeObserver(() => {
+  resetDirector();
+  styleCaptions();
+}).observe(stage);
 
 /* ---------- เริ่มทำงาน: รับคลิปจากแท็บสร้างคลิป หรือเปิดตัวอย่าง ---------- */
 

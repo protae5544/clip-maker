@@ -20,7 +20,11 @@
     {
       "name": "มอเตอร์หมุนเฟือง",
       "desc": "มอเตอร์ขับเฟืองเล็ก 14 ฟันด้วยรอบสูง",
-      "focus": ["motor", "gear1"]
+      "focus": [
+        "motor",
+        "gear1"
+      ]
     }
-  ]
+  ],
+  "id": "clip_blueprint_jvcyv1"
 }

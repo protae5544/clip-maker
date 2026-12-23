@@ -294,6 +294,9 @@ export function createEngine(host, options = {}) {
   const callouts = new Callouts(root), sheet = new TitleBlock(root);
   let cur = null, movers = [], streams = [], solids = [], papers = [], edgesOn = [], ghosts = [], pulses = [], extras = [], trims = [], joints = [], picked = null;
   let W = 1, H = 1, dpr = 1, time = 0, last = performance.now(), raf = 0, reveal = 1.2, tween = null, moved = 0, dirty = true, dead = false;
+  // clock = เวลาไทม์ไลน์ที่ Renderer ป้อนเข้ามา (วินาที), null = เดินตามเวลาจริง
+  // frozen = หยุด tick ภายในเพื่อให้อัดเฟรมทีละเฟรมแบบกำหนดเวลาเองได้ (export)
+  let clock = null, frozen = false, snapCv = null, snapKey = '', snapRatio = '', snapHeld = false;
   const garbage = [];
   const pure = () => st.mode === 'line';
 
@@ -779,7 +782,8 @@ export function createEngine(host, options = {}) {
         dirty = true;
       }
     } else controls.update();
-    if (st.playing) time += dt * st.speed;
+    if (clock !== null) time = clock;
+    else if (st.playing) time += dt * st.speed;
     for (const m of movers) {
       if (m.update) m.update(m.obj, time);
       else m.obj.rotation[m.axis] = (m.phase || 0) + m.speed * time;
@@ -789,7 +793,7 @@ export function createEngine(host, options = {}) {
     const drawn = pure() ? reveal : 1.15;
     S.uReveal.value = drawn < 1.1 ? 1.06 * (drawn < 0.5 ? 2 * drawn * drawn : 1 - Math.pow(-2 * drawn + 2, 2) / 2) + (drawn > 1 ? 0.1 : 0) : 1.2;
     S.uHatch.value = st.hatch ? smoothstep(0.66, 1.06, drawn) * (PAPERS[st.paper].tone || 1) : 0;
-    S.uBoil.value = !calm && st.playing && pure() && PAPERS[st.paper].wobble ? Math.floor(performance.now() / 260) % 4 * 9.7 : 0;
+    S.uBoil.value = !calm && clock === null && st.playing && pure() && PAPERS[st.paper].wobble ? Math.floor(performance.now() / 260) % 4 * 9.7 : 0;
     const focus = picked || cur?.stages[st.stage]?.focus || [];
     joints.forEach((q) => { q.dim.value = Math.max(q.a.dim.value, q.b.dim.value); });
     cur?.parts.forEach((p) => {
@@ -835,7 +839,7 @@ export function createEngine(host, options = {}) {
     raf = requestAnimationFrame(loop);
     const dt = Math.min(0.1, Math.max(0, (now - last) / 1000));
     last = now;
-    if (!cur) return;
+    if (!cur || frozen) return;
     tick(dt);
     render();
   }
@@ -912,16 +916,27 @@ export function createEngine(host, options = {}) {
     sh.texts.forEach((q) => write(q.s, q.x, q.y, q.size, q.bold, q.soft ? t.soft : t.ink));
   }
 
-  function snapshot(scale = 1) {
+  // hold = คงขนาดเรนเดอร์ที่ความละเอียด export ไว้ ไม่สลับกลับทุกเฟรม (ใช้ตอนอัดวิดีโอทีละเฟรม)
+  function snapshot(scale = 1, hold = false) {
     if (!cur) return null;
-    renderer.setPixelRatio(scale);
-    renderer.setSize(W, H, false);
-    sizeUniforms(scale);
+    const key = `${W}x${H}@${scale}`;
+    if (snapRatio !== key) {
+      renderer.setPixelRatio(scale);
+      renderer.setSize(W, H, false);
+      sizeUniforms(scale);
+      snapRatio = key;
+    }
     render();
-    const cv = document.createElement('canvas');
-    cv.width = W * scale;
-    cv.height = H * scale;
-    const ctx = cv.getContext('2d'), b = backdrop();
+    // ใช้ผืนผ้าใบเดิมซ้ำเมื่อขนาดเท่าเดิม: export ทีละเฟรมไม่ต้องจัดสรรหน่วยความจำใหม่ทุกครั้ง
+    if (!snapCv || snapKey !== key) {
+      snapCv = document.createElement('canvas');
+      snapCv.width = Math.max(1, Math.round(W * scale));
+      snapCv.height = Math.max(1, Math.round(H * scale));
+      snapKey = key;
+    }
+    const ctx = snapCv.getContext('2d'), b = backdrop();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, snapCv.width, snapCv.height);
     ctx.scale(scale, scale);
     const g = ctx.createRadialGradient(W / 2, H * 0.38, 0, W / 2, H * 0.38, Math.hypot(W, H) * 0.62);
     g.addColorStop(0, b.a);
@@ -930,11 +945,21 @@ export function createEngine(host, options = {}) {
     ctx.fillRect(0, 0, W, H);
     ctx.drawImage(renderer.domElement, 0, 0, W, H);
     drawOverlay(ctx);
+    if (hold) {
+      snapHeld = true;
+      return snapCv;
+    }
+    restoreRenderSize();
+    return snapCv;
+  }
+
+  function restoreRenderSize() {
+    snapHeld = false;
+    snapRatio = '';
     renderer.setPixelRatio(dpr);
     renderer.setSize(W, H);
     sizeUniforms(dpr);
     render();
-    return cv;
   }
 
   function toPNG(scale = 2) {
@@ -1097,13 +1122,53 @@ ${body.join('\n')}
       applyLook();
       if (patch.mode && patch.mode !== before.mode && pure()) api.redraw();
     },
-    setStage(i) {
+    // immediate = ตัดสลับขั้นตอนทันทีโดยไม่ขยับกล้อง (ผู้กำกับภายนอกคุมกล้องเองผ่าน setCamera)
+    setStage(i, immediate = false) {
       if (!cur) return;
       st.stage = i;
       moved = 0;
       writeSheet();
+      if (immediate) {
+        tween = null;
+        dirty = true;
+        return;
+      }
       goTo(stageView(i));
       dirty = true;
+    },
+    // ตรึงนาฬิกาของเอนจินไว้ที่เวลาไทม์ไลน์: ชิ้นส่วนที่หมุนได้จะอยู่นิ่งตามเวลาที่กำหนด
+    // ทำให้ scrubbing และการอัดวิดีโอทีละเฟรมได้ภาพตรงกันเป๊ะ
+    setClock(seconds) {
+      clock = seconds === null || seconds === undefined ? null : Number(seconds);
+      if (clock !== null) time = clock;
+    },
+    // ตั้งกล้องจากภายนอก (ผู้กำกับเส้นทางกล้อง) พร้อมยกเลิก tween เดิม
+    setCamera(pos, target) {
+      if (!cur || !pos || !target) return;
+      tween = null;
+      camera.position.set(pos[0], pos[1], pos[2]);
+      controls.target.set(target[0], target[1], target[2]);
+      camera.lookAt(controls.target);
+    },
+    // กรอบภาพมาตรฐานของขั้นตอน ใช้เป็นจุดตั้งต้นให้เส้นทางกล้องของคลิป
+    viewForStage(i = -1) {
+      if (!cur) return null;
+      const v = stageView(i);
+      return { pos: [v.pos.x, v.pos.y, v.pos.z], target: [v.target.x, v.target.y, v.target.z] };
+    },
+    // ความสูงของกรอบชื่อแบบ (px) — Renderer ใช้จัดที่ว่างให้คำบรรยายไม่ทับกรอบชื่อ
+    sheetHeight() {
+      return sheet.height();
+    },
+    // ระงับการเดินเวลาภายใน (ยังวาดจอตามปกติ) เพื่อให้ Renderer เดินเฟรมเองทีละเฟรม
+    freeze(on = true) {
+      frozen = Boolean(on);
+      last = performance.now();
+      if (!frozen && snapHeld) restoreRenderSize();
+    },
+    step(dt) {
+      if (!cur || !(dt > 0)) return;
+      tick(dt);
     },
     resetCamera() {
       if (!cur) return;

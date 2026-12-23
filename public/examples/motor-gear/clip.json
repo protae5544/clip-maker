@@ -1,77 +1,70 @@
 {
-  "id": "clip_motor_gear",
-  "title": "มอเตอร์ขับเฟือง",
-  "description": "มอเตอร์หมุนเฟืองเล็ก 14 ฟันด้วยรอบสูง",
-  "fps": 24,
-  "duration": 5,
-  "resolution": [1920, 1080],
+  "id": "clip_blueprint_jvcyv1",
+  "title": "มอเตอร์ขับเฟืองเดียว",
+  "description": "มอเตอร์ขับเฟืองเดียว · 1 ขั้นตอน",
+  "fps": 30,
+  "duration": 6,
+  "resolution": [
+    1920,
+    1080
+  ],
   "scenes": [
     {
       "id": "scene_1",
-      "name": "มอเตอร์",
+      "name": "มอเตอร์ขับเฟืองเดียว",
       "startTime": 0,
-      "endTime": 5,
+      "endTime": 6,
       "shots": [
         {
           "id": "shot_1",
           "sceneId": "scene_1",
           "startTime": 0,
-          "endTime": 3,
+          "endTime": 6,
           "narration": {
-            "text": "มอเตอร์หมุนเฟืองเล็ก 14 ฟันด้วยรอบสูง",
+            "text": "เริ่มจากมอเตอร์หมุนเฟือง มอเตอร์ขับเฟืองเล็ก 14 ฟันด้วยรอบสูง",
             "segments": [
               {
-                "text": "มอเตอร์หมุนเฟืองเล็ก 14 ฟันด้วยรอบสูง",
+                "text": "เริ่มจากมอเตอร์หมุนเฟือง มอเตอร์ขับเฟืองเล็ก 14",
                 "startTime": 0,
-                "endTime": 3
+                "endTime": 4.533333333333333
+              },
+              {
+                "text": "ฟันด้วยรอบสูง",
+                "startTime": 4.533333333333333,
+                "endTime": 6
               }
             ]
           },
+          "camera": {
+            "type": "tracking",
+            "ease": "smooth",
+            "orbit": {
+              "from": {
+                "yaw": 0,
+                "pitch": 0.9,
+                "zoom": 1.07
+              },
+              "to": {
+                "yaw": -4.3,
+                "pitch": -1.2,
+                "zoom": 1
+              },
+              "ease": "smooth"
+            }
+          },
           "canvas": {
             "type": "blueprint",
-            "blueprintId": "motor_gear",
+            "blueprintId": "clip_blueprint_jvcyv1",
             "frames": [
               {
                 "frame": 0,
                 "timestamp": 0,
-                "stage": 0
+                "stage": -1
               },
               {
-                "frame": 72,
-                "timestamp": 3,
-                "stage": 0
-              }
-            ]
-          }
-        },
-        {
-          "id": "shot_2",
-          "sceneId": "scene_1",
-          "startTime": 3,
-          "endTime": 5,
-          "narration": {
-            "text": "แต่เพราะเฟืองเล็ก แรงบิดจึงน้อย",
-            "segments": [
-              {
-                "text": "แต่เพราะเฟืองเล็ก แรงบิดจึงน้อย",
-                "startTime": 3,
-                "endTime": 5
-              }
-            ]
-          },
-          "canvas": {
-            "type": "blueprint",
-            "blueprintId": "motor_gear",
-            "frames": [
-              {
-                "frame": 72,
-                "timestamp": 3,
-                "stage": 0
-              },
-              {
-                "frame": 120,
-                "timestamp": 5,
-                "stage": 0
+                "frame": 180,
+                "timestamp": 6,
+                "stage": -1
               }
             ]
           }
@@ -81,17 +74,30 @@
   ],
   "captions": {
     "position": "bottom",
-    "fontSize": 24,
-    "fontFamily": "Sarabun",
+    "fontSize": 44,
+    "fontFamily": "IBM Plex Sans Thai",
     "color": "#ffffff",
-    "backgroundColor": "#00000080",
-    "padding": [10, 10, 10, 10],
-    "lineHeight": 1.5,
-    "maxWidth": 800,
+    "backgroundColor": "#0b0e14cc",
+    "padding": [
+      16,
+      30,
+      16,
+      30
+    ],
+    "lineHeight": 1.45,
+    "maxWidth": 1400,
     "animation": {
       "type": "fade",
-      "duration": 0.5
+      "duration": 0.28
     }
+  },
+  "motion": {
+    "enabled": true,
+    "blend": 1.15,
+    "sway": 5,
+    "tilt": 1.6,
+    "breathe": 0.03,
+    "ease": "smooth"
   },
   "renderPipeline": {
     "stages": [
@@ -99,14 +105,31 @@
         "name": "render_blueprint",
         "input": {
           "type": "blueprint",
-          "source": "motor_gear"
+          "source": "clip_blueprint_jvcyv1"
         },
         "output": {
           "type": "frames",
           "destination": "frames"
         },
         "parameters": {
-          "size": 1920
+          "size": 1920,
+          "look": {
+            "mode": "line",
+            "paper": "ink",
+            "weight": 1,
+            "hatch": true,
+            "labels": true,
+            "xray": false,
+            "speed": 1
+          },
+          "motion": {
+            "enabled": true,
+            "blend": 1.15,
+            "sway": 5,
+            "tilt": 1.6,
+            "breathe": 0.03,
+            "ease": "smooth"
+          }
         }
       },
       {
@@ -117,18 +140,24 @@
         },
         "output": {
           "type": "video",
-          "destination": "clip_motor_gear.mp4"
+          "destination": "clip_blueprint_jvcyv1.webm"
         },
         "parameters": {
-          "fps": 24
+          "fps": 30,
+          "width": 1600,
+          "height": 900,
+          "captions": true,
+          "codec": "vp9",
+          "bitrate": 8000
         }
       }
     ],
     "outputFormat": {
-      "container": "mp4",
-      "videoCodec": "h264",
-      "audioCodec": "aac",
-      "frameRate": 24
+      "container": "webm",
+      "videoCodec": "vp9",
+      "audioCodec": "opus",
+      "bitrate": 8000,
+      "frameRate": 30
     }
   }
 }
