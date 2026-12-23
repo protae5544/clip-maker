@@ -4,7 +4,7 @@ import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 import { viteSingleFile } from "vite-plugin-singlefile";
-import { copyFileSync, existsSync } from "fs";
+import { copyFileSync, existsSync, renameSync } from "fs";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -18,10 +18,9 @@ export default defineConfig({
     {
       name: 'copy-files',
       closeBundle() {
-        const fs = require('fs');
         // Rename the built workshop to workshop.html
         if (existsSync('./dist/index.html')) {
-          fs.renameSync('./dist/index.html', './dist/workshop.html');
+          renameSync('./dist/index.html', './dist/workshop.html');
         }
         // Copy public/index.html to dist/index.html (main landing page)
         if (existsSync('./public/index.html')) {
