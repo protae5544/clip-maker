@@ -1,0 +1,134 @@
+{
+  "id": "clip_motor_gear",
+  "title": "มอเตอร์ขับเฟือง",
+  "description": "มอเตอร์หมุนเฟืองเล็ก 14 ฟันด้วยรอบสูง",
+  "fps": 24,
+  "duration": 5,
+  "resolution": [1920, 1080],
+  "scenes": [
+    {
+      "id": "scene_1",
+      "name": "มอเตอร์",
+      "startTime": 0,
+      "endTime": 5,
+      "shots": [
+        {
+          "id": "shot_1",
+          "sceneId": "scene_1",
+          "startTime": 0,
+          "endTime": 3,
+          "narration": {
+            "text": "มอเตอร์หมุนเฟืองเล็ก 14 ฟันด้วยรอบสูง",
+            "segments": [
+              {
+                "text": "มอเตอร์หมุนเฟืองเล็ก 14 ฟันด้วยรอบสูง",
+                "startTime": 0,
+                "endTime": 3
+              }
+            ]
+          },
+          "canvas": {
+            "type": "blueprint",
+            "blueprintId": "motor_gear",
+            "frames": [
+              {
+                "frame": 0,
+                "timestamp": 0,
+                "stage": 0
+              },
+              {
+                "frame": 72,
+                "timestamp": 3,
+                "stage": 0
+              }
+            ]
+          }
+        },
+        {
+          "id": "shot_2",
+          "sceneId": "scene_1",
+          "startTime": 3,
+          "endTime": 5,
+          "narration": {
+            "text": "แต่เพราะเฟืองเล็ก แรงบิดจึงน้อย",
+            "segments": [
+              {
+                "text": "แต่เพราะเฟืองเล็ก แรงบิดจึงน้อย",
+                "startTime": 3,
+                "endTime": 5
+              }
+            ]
+          },
+          "canvas": {
+            "type": "blueprint",
+            "blueprintId": "motor_gear",
+            "frames": [
+              {
+                "frame": 72,
+                "timestamp": 3,
+                "stage": 0
+              },
+              {
+                "frame": 120,
+                "timestamp": 5,
+                "stage": 0
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "captions": {
+    "position": "bottom",
+    "fontSize": 24,
+    "fontFamily": "Sarabun",
+    "color": "#ffffff",
+    "backgroundColor": "#00000080",
+    "padding": [10, 10, 10, 10],
+    "lineHeight": 1.5,
+    "maxWidth": 800,
+    "animation": {
+      "type": "fade",
+      "duration": 0.5
+    }
+  },
+  "renderPipeline": {
+    "stages": [
+      {
+        "name": "render_blueprint",
+        "input": {
+          "type": "blueprint",
+          "source": "motor_gear"
+        },
+        "output": {
+          "type": "frames",
+          "destination": "frames"
+        },
+        "parameters": {
+          "size": 1920
+        }
+      },
+      {
+        "name": "composite_clip",
+        "input": {
+          "type": "frames",
+          "source": "frames"
+        },
+        "output": {
+          "type": "video",
+          "destination": "clip_motor_gear.mp4"
+        },
+        "parameters": {
+          "fps": 24
+        }
+      }
+    ],
+    "outputFormat": {
+      "container": "mp4",
+      "videoCodec": "h264",
+      "audioCodec": "aac",
+      "frameRate": 24
+    }
+  }
+}
