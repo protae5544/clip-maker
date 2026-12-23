@@ -4,7 +4,6 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Clip Renderer - เล่นคลิปแอนิเมชัน</title>
-  <script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
   <link rel="preload" href="/fonts/ibm-plex-sans-thai-thai-400-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/fonts/ibm-plex-sans-thai.css">
   <style>
@@ -27,7 +26,7 @@
       overflow: hidden;
       position: relative;
     }
-    canvas {
+    #engine-host {
       width: 100%;
       height: 100%;
     }
@@ -43,6 +42,7 @@
       font-size: 24px;
       text-align: center;
       max-width: 80%;
+      z-index: 10;
     }
     .controls {
       margin: 20px 0;
@@ -104,7 +104,7 @@
     <div id="status">รอการโหลดคลิป...</div>
 
     <div id="canvas-container">
-      <canvas id="canvas"></canvas>
+      <div id="engine-host"></div>
       <div id="caption"></div>
     </div>
 
@@ -117,6 +117,7 @@
     <div id="info"></div>
   </div>
 
+  <script type="module" src="/renderer-bundle.js"></script>
   <script>
     let clip = null;
     let blueprint = null;
@@ -128,16 +129,22 @@
     let synthesis = window.speechSynthesis;
     let currentUtterance = null;
     let lastSpokenText = '';
+    let engineReady = false;
 
-    const canvas = document.getElementById('canvas');
-    const ctx = canvas.getContext('2d');
     const caption = document.getElementById('caption');
     const status = document.getElementById('status');
     const info = document.getElementById('info');
 
-    // ตั้งขนาด canvas
-    canvas.width = 1920;
-    canvas.height = 1080;
+    // Wait for engine to be ready
+    function waitForEngine() {
+      if (window.clipEngine) {
+        engineReady = true;
+        console.log('Engine ready');
+      } else {
+        setTimeout(waitForEngine, 100);
+      }
+    }
+    waitForEngine();
 
     function loadExamples() {
       // Load from local server
@@ -154,6 +161,7 @@
         info.textContent = `ระยะเวลา: ${clip.duration}วินาที | FPS: ${clip.fps}`;
         document.getElementById('playBtn').disabled = false;
         document.getElementById('stopBtn').disabled = false;
+        document.getElementById('exportBtn').disabled = false;
         renderFrame(0);
       } catch (err) {
         status.textContent = `โหลดคลิปล้มเหลว: ${err.message}`;
@@ -166,40 +174,23 @@
         const data = await response.json();
         blueprint = data;
         status.textContent += ` | Blueprint: ${blueprint.title}`;
+        
+        // Load blueprint into engine when ready
+        if (engineReady && window.clipEngine) {
+          try {
+            window.clipEngine.loadBlueprint(blueprint);
+          } catch (err) {
+            console.error('Failed to load blueprint into engine:', err);
+          }
+        }
       } catch (err) {
         console.error('โหลด blueprint ล้มเหลว:', err);
       }
     }
 
     function renderFrame(time) {
-      // เคลียร canvas
-      ctx.fillStyle = '#1a1f2e';
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-      // วาด placeholder สำหรับ blueprint (ในความจริงต้องใช้ Three.js)
-      if (blueprint) {
-        ctx.fillStyle = '#2f7f93';
-        ctx.font = '32px "IBM Plex Sans Thai", sans-serif';
-        ctx.fillText(`Blueprint: ${blueprint.title}`, 50, 100);
-        
-        // วาด parts placeholder
-        if (blueprint.parts) {
-          blueprint.parts.forEach((part, i) => {
-            ctx.fillStyle = '#4d5a70';
-            ctx.fillRect(100 + i * 150, 200, 100, 100);
-            ctx.fillStyle = '#f2f3f0';
-            ctx.fillText(part.type, 100 + i * 150 + 10, 250);
-          });
-        }
-      } else {
-        ctx.fillStyle = '#f2f3f0';
-        ctx.font = '48px "IBM Plex Sans Thai", sans-serif';
-        ctx.fillText('โหลด clip.json เพื่อเริ่มเล่น', canvas.width / 2 - 250, canvas.height / 2);
-      }
-
       // แสดง caption ตามเวลา
-      if (clip && clip.captions) {
-        const captions = clip.captions;
+      if (clip && clip.scenes) {
         let activeCaption = '';
         
         for (const scene of clip.scenes) {
@@ -221,13 +212,6 @@
 
         caption.textContent = activeCaption;
         caption.style.display = activeCaption ? 'block' : 'none';
-      }
-
-      // แสดง progress bar
-      if (clip) {
-        const progress = time / clip.duration;
-        ctx.fillStyle = '#2f7f93';
-        ctx.fillRect(0, canvas.height - 10, canvas.width * progress, 10);
       }
     }
 
@@ -293,6 +277,17 @@
     }
 
     async function exportVideo() {
+      if (!engineReady || !window.clipEngine) {
+        status.textContent = 'Engine ยังไม่พร้อม';
+        return;
+      }
+
+      const canvas = window.clipEngine.capture();
+      if (!canvas) {
+        status.textContent = 'ไม่สามารถ capture จาก engine';
+        return;
+      }
+
       const stream = canvas.captureStream(clip.fps);
       mediaRecorder = new MediaRecorder(stream, { mimeType: 'video/webm' });
       recordedChunks = [];

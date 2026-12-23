@@ -34,6 +34,7 @@ const server = http.createServer((req, res) => {
   // /clip -> Animation Clip Builder (ฃc.html)
   // /test -> Integration test page
   // /renderer -> Clip Renderer (dist/renderer.html)
+  // /renderer-bundle.js -> Engine bundle
   // /examples/* -> Example JSON files
   if (req.url === '/') {
     filePath = './dist/index.html';
@@ -43,6 +44,8 @@ const server = http.createServer((req, res) => {
     filePath = './test-integration.html';
   } else if (req.url === '/renderer') {
     filePath = './dist/renderer.html';
+  } else if (req.url === '/renderer-bundle.js') {
+    filePath = './dist/renderer-bundle.js';
   } else if (req.url.startsWith('/dist/')) {
     filePath = '.' + req.url;
   } else if (req.url.startsWith('/examples/')) {

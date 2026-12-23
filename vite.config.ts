@@ -5,6 +5,7 @@ import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 import { viteSingleFile } from "vite-plugin-singlefile";
 import { copyFileSync, existsSync, renameSync } from "fs";
+import { execSync } from "child_process";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -33,6 +34,14 @@ export default defineConfig({
         // Copy ฃc.html to dist/clip.html
         if (existsSync('./ฃc.html')) {
           copyFileSync('./ฃc.html', './dist/clip.html');
+        }
+        
+        // Build renderer bundle after main build
+        console.log('Building renderer bundle...');
+        try {
+          execSync('bun run build:renderer', { stdio: 'inherit' });
+        } catch (err) {
+          console.error('Failed to build renderer bundle:', err);
         }
       }
     }
