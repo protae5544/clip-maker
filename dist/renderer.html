@@ -138,9 +138,9 @@
     canvas.height = 1080;
 
     function loadExamples() {
-      // Load from GitHub
-      loadClip('https://raw.githubusercontent.com/protae5544/clip-maker/main/examples/motor-gear/clip.json');
-      loadBlueprint('https://raw.githubusercontent.com/protae5544/clip-maker/main/examples/motor-gear/blueprint.json');
+      // Load from local server
+      loadClip('/examples/motor-gear/clip.json');
+      loadBlueprint('/examples/motor-gear/blueprint.json');
     }
 
     async function loadClip(url) {
