@@ -1,0 +1,30 @@
+{
+  "title": "มอเตอร์ขับเฟืองเดียว",
+  "parts": [
+    {
+      "id": "motor",
+      "type": "motor",
+      "radius": 15,
+      "length": 52,
+      "speed": 3.6
+    },
+    {
+      "id": "gear1",
+      "type": "gear",
+      "teeth": 14,
+      "height": 9,
+      "radius": 9.8
+    }
+  ],
+  "stages": [
+    {
+      "name": "มอเตอร์หมุนเฟือง",
+      "desc": "มอเตอร์ขับเฟืองเล็ก 14 ฟันด้วยรอบสูง",
+      "focus": [
+        "motor",
+        "gear1"
+      ]
+    }
+  ],
+  "id": "clip_blueprint_jvcyv1"
+}

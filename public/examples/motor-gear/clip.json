@@ -1,0 +1,163 @@
+{
+  "id": "clip_blueprint_jvcyv1",
+  "title": "มอเตอร์ขับเฟืองเดียว",
+  "description": "มอเตอร์ขับเฟืองเดียว · 1 ขั้นตอน",
+  "fps": 30,
+  "duration": 6,
+  "resolution": [
+    1080,
+    1920
+  ],
+  "scenes": [
+    {
+      "id": "scene_1",
+      "name": "มอเตอร์ขับเฟืองเดียว",
+      "startTime": 0,
+      "endTime": 6,
+      "shots": [
+        {
+          "id": "shot_1",
+          "sceneId": "scene_1",
+          "startTime": 0,
+          "endTime": 6,
+          "narration": {
+            "text": "เริ่มจากมอเตอร์หมุนเฟือง มอเตอร์ขับเฟืองเล็ก 14 ฟันด้วยรอบสูง",
+            "segments": [
+              {
+                "text": "เริ่มจากมอเตอร์หมุนเฟือง มอเตอร์ขับเฟืองเล็ก 14",
+                "startTime": 0,
+                "endTime": 4.533333333333333
+              },
+              {
+                "text": "ฟันด้วยรอบสูง",
+                "startTime": 4.533333333333333,
+                "endTime": 6
+              }
+            ]
+          },
+          "camera": {
+            "type": "tracking",
+            "ease": "smooth",
+            "orbit": {
+              "from": {
+                "yaw": 0,
+                "pitch": 0.9,
+                "zoom": 1.07
+              },
+              "to": {
+                "yaw": -4.3,
+                "pitch": -1.2,
+                "zoom": 1
+              },
+              "ease": "smooth"
+            }
+          },
+          "canvas": {
+            "type": "blueprint",
+            "blueprintId": "clip_blueprint_jvcyv1",
+            "frames": [
+              {
+                "frame": 0,
+                "timestamp": 0,
+                "stage": -1
+              },
+              {
+                "frame": 180,
+                "timestamp": 6,
+                "stage": -1
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "captions": {
+    "position": "bottom",
+    "fontSize": 44,
+    "fontFamily": "IBM Plex Sans Thai",
+    "color": "#ffffff",
+    "backgroundColor": "#0b0e14cc",
+    "padding": [
+      16,
+      30,
+      16,
+      30
+    ],
+    "lineHeight": 1.45,
+    "maxWidth": 1400,
+    "animation": {
+      "type": "fade",
+      "duration": 0.28
+    }
+  },
+  "motion": {
+    "enabled": true,
+    "blend": 1.15,
+    "sway": 5,
+    "tilt": 1.6,
+    "breathe": 0.03,
+    "ease": "smooth"
+  },
+  "renderPipeline": {
+    "stages": [
+      {
+        "name": "render_blueprint",
+        "input": {
+          "type": "blueprint",
+          "source": "clip_blueprint_jvcyv1"
+        },
+        "output": {
+          "type": "frames",
+          "destination": "frames"
+        },
+        "parameters": {
+          "size": 1920,
+          "look": {
+            "mode": "line",
+            "paper": "ink",
+            "weight": 1,
+            "hatch": true,
+            "labels": true,
+            "xray": false,
+            "speed": 1
+          },
+          "motion": {
+            "enabled": true,
+            "blend": 1.15,
+            "sway": 5,
+            "tilt": 1.6,
+            "breathe": 0.03,
+            "ease": "smooth"
+          }
+        }
+      },
+      {
+        "name": "composite_clip",
+        "input": {
+          "type": "frames",
+          "source": "frames"
+        },
+        "output": {
+          "type": "video",
+          "destination": "clip_blueprint_jvcyv1.webm"
+        },
+        "parameters": {
+          "fps": 30,
+          "width": 1080,
+          "height": 1920,
+          "captions": true,
+          "codec": "vp9",
+          "bitrate": 8000
+        }
+      }
+    ],
+    "outputFormat": {
+      "container": "webm",
+      "videoCodec": "vp9",
+      "audioCodec": "opus",
+      "bitrate": 8000,
+      "frameRate": 30
+    }
+  }
+}

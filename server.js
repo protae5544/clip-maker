@@ -33,8 +33,7 @@ const server = http.createServer((req, res) => {
   // / -> Object Drawing Workshop (dist/index.html)
   // /clip -> Animation Clip Builder (ฃc.html)
   // /test -> Integration test page
-  // /renderer -> Clip Renderer (dist/renderer.html)
-  // /renderer-bundle.js -> Engine bundle
+  // /renderer -> Clip Renderer (dist/renderer/index.html)
   // /examples/* -> Example JSON files
   if (req.url === '/') {
     filePath = './dist/index.html';
@@ -42,10 +41,8 @@ const server = http.createServer((req, res) => {
     filePath = './ฃc.html';
   } else if (req.url === '/test') {
     filePath = './test-integration.html';
-  } else if (req.url === '/renderer') {
-    filePath = './dist/renderer.html';
-  } else if (req.url === '/renderer-bundle.js') {
-    filePath = './dist/renderer-bundle.js';
+  } else if (req.url === '/renderer' || req.url === '/renderer/') {
+    filePath = './dist/renderer/index.html';
   } else if (req.url.startsWith('/dist/')) {
     filePath = '.' + req.url;
   } else if (req.url.startsWith('/examples/')) {

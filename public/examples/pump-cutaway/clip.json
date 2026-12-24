@@ -1,0 +1,605 @@
+{
+  "id": "pump-direct-drive-cutaway-video",
+  "title": "ปั๊มหอยโข่งต่อตรงกับมอเตอร์ ผ่าเสื้อปั๊มให้เห็นใบพัด",
+  "description": "คลิปอธิบายหลักการทำงานด้วย 3D cutaway",
+  "fps": 60,
+  "duration": 90,
+  "resolution": [
+    1080,
+    1920
+  ],
+  "scenes": [
+    {
+      "id": "s01-intro",
+      "name": "เปิดเรื่อง",
+      "shots": [
+        {
+          "id": "s01-intro-shot",
+          "sceneId": "s01-intro",
+          "startTime": 0,
+          "endTime": 5,
+          "narration": {
+            "text": "นี่คือปั๊มหอยโข่งต่อตรงกับมอเตอร์ แบบผ่าเสื้อปั๊มให้เห็นใบพัดและทิศทางการไหลของน้ำ",
+            "segments": [
+              {
+                "text": "นี่คือปั๊มหอยโข่งต่อตรงกับมอเตอร์ แบบผ่าเสื้อปั๊มให้เห็นใบพัดและทิศทางการไหลของน้ำ",
+                "startTime": 0,
+                "endTime": 4.5
+              }
+            ]
+          },
+          "camera": {
+            "type": "tracking",
+            "ease": "smooth",
+            "orbit": {
+              "from": {
+                "yaw": -6.2,
+                "pitch": 1.2,
+                "zoom": 1.04
+              },
+              "to": {
+                "yaw": -1.7999999999999998,
+                "pitch": 1.6,
+                "zoom": 1
+              },
+              "ease": "smooth"
+            }
+          },
+          "canvas": {
+            "type": "blueprint",
+            "blueprintId": "pump-direct-drive-cutaway-video",
+            "frames": [
+              {
+                "frame": 0,
+                "timestamp": 0,
+                "stage": -1
+              },
+              {
+                "frame": 300,
+                "timestamp": 5,
+                "stage": -1
+              }
+            ]
+          }
+        }
+      ],
+      "startTime": 0,
+      "endTime": 5
+    },
+    {
+      "id": "s02-system-overview",
+      "name": "ภาพรวมระบบ",
+      "shots": [
+        {
+          "id": "s02-system-overview-shot",
+          "sceneId": "s02-system-overview",
+          "startTime": 5,
+          "endTime": 15,
+          "narration": {
+            "text": "ระบบนี้ประกอบด้วยมอเตอร์ไฟฟ้า คัปปลิง เสื้อปั๊ม ท่อดูด ท่อส่ง และฐานรองที่ช่วยรักษาการ align เพลา",
+            "segments": [
+              {
+                "text": "ระบบนี้ประกอบด้วยมอเตอร์ไฟฟ้า คัปปลิง เสื้อปั๊ม ท่อดูด ท่อส่ง และฐานรองที่ช่วยรักษาการ align เพลา",
+                "startTime": 5,
+                "endTime": 15
+              }
+            ]
+          },
+          "camera": {
+            "type": "tracking",
+            "ease": "smooth",
+            "orbit": {
+              "from": {
+                "yaw": -3,
+                "pitch": 1.2,
+                "zoom": 1.04
+              },
+              "to": {
+                "yaw": -3,
+                "pitch": 1.6,
+                "zoom": 1
+              },
+              "ease": "smooth"
+            }
+          },
+          "canvas": {
+            "type": "blueprint",
+            "blueprintId": "pump-direct-drive-cutaway-video",
+            "frames": [
+              {
+                "frame": 300,
+                "timestamp": 5,
+                "stage": -1
+              },
+              {
+                "frame": 900,
+                "timestamp": 15,
+                "stage": -1
+              }
+            ]
+          }
+        }
+      ],
+      "startTime": 5,
+      "endTime": 15
+    },
+    {
+      "id": "s03-motor-transmission",
+      "name": "มอเตอร์ส่งกำลัง",
+      "shots": [
+        {
+          "id": "s03-motor-transmission-shot",
+          "sceneId": "s03-motor-transmission",
+          "startTime": 15,
+          "endTime": 27,
+          "narration": {
+            "text": "เมื่อมอเตอร์หมุน กำลังจะถูกส่งผ่านคัปปลิงไปยังเพลาของปั๊ม คัปปลิงช่วยรองรับการ misalignment เล็กน้อยและช่วยลดแรงกระแทกที่อาจทำให้ลูกปืนเสียหาย",
+            "segments": [
+              {
+                "text": "เมื่อมอเตอร์หมุน กำลังจะถูกส่งผ่านคัปปลิงไปยังเพลาของปั๊ม คัปปลิงช่วยรองรับการ misalignment เล็กน้อยและช่วยลดแรงกระแทกที่อาจทำให้ลูกปืนเสียหาย",
+                "startTime": 15,
+                "endTime": 27
+              }
+            ]
+          },
+          "camera": {
+            "type": "tracking",
+            "ease": "smooth",
+            "orbit": {
+              "from": {
+                "yaw": -4.2,
+                "pitch": 1.2,
+                "zoom": 1.06
+              },
+              "to": {
+                "yaw": 0.20000000000000018,
+                "pitch": 1.6,
+                "zoom": 0.97
+              },
+              "ease": "smooth"
+            }
+          },
+          "canvas": {
+            "type": "blueprint",
+            "blueprintId": "pump-direct-drive-cutaway-video",
+            "frames": [
+              {
+                "frame": 900,
+                "timestamp": 15,
+                "stage": -1
+              },
+              {
+                "frame": 1620,
+                "timestamp": 27,
+                "stage": -1
+              }
+            ]
+          }
+        }
+      ],
+      "startTime": 15,
+      "endTime": 27
+    },
+    {
+      "id": "s04-suction-eye",
+      "name": "น้ำเข้าที่ตาใบพัด",
+      "shots": [
+        {
+          "id": "s04-suction-eye-shot",
+          "sceneId": "s04-suction-eye",
+          "startTime": 27,
+          "endTime": 41,
+          "narration": {
+            "text": "เมื่อใบพัดหมุน จะเกิดแรงดันต่ำบริเวณตาใบพัด ทำให้น้ำจากท่อดูดถูกดูดเข้ามาในใบพัดตามแนวแกน",
+            "segments": [
+              {
+                "text": "เมื่อใบพัดหมุน จะเกิดแรงดันต่ำบริเวณตาใบพัด ทำให้น้ำจากท่อดูดถูกดูดเข้ามาในใบพัดตามแนวแกน",
+                "startTime": 27,
+                "endTime": 41
+              }
+            ]
+          },
+          "camera": {
+            "type": "tracking",
+            "ease": "smooth",
+            "orbit": {
+              "from": {
+                "yaw": -3.2,
+                "pitch": 1.2,
+                "zoom": 1.04
+              },
+              "to": {
+                "yaw": 1.2000000000000002,
+                "pitch": 1.6,
+                "zoom": 1
+              },
+              "ease": "smooth"
+            }
+          },
+          "canvas": {
+            "type": "blueprint",
+            "blueprintId": "pump-direct-drive-cutaway-video",
+            "frames": [
+              {
+                "frame": 1620,
+                "timestamp": 27,
+                "stage": -1
+              },
+              {
+                "frame": 2460,
+                "timestamp": 41,
+                "stage": -1
+              }
+            ]
+          }
+        }
+      ],
+      "startTime": 27,
+      "endTime": 41
+    },
+    {
+      "id": "s05-centrifugal-action",
+      "name": "เหวี่ยงน้ำออกสู่ก้นหอย",
+      "shots": [
+        {
+          "id": "s05-centrifugal-action-shot",
+          "sceneId": "s05-centrifugal-action",
+          "startTime": 41,
+          "endTime": 57,
+          "narration": {
+            "text": "ใบพัดจะเหวี่ยงน้ำออกจากศูนย์กลางด้วยความเร็วสูง เมื่อเข้าสู่เสื้อก้นหอยที่มีรูปร่างค่อย ๆ ขยายออก ความเร็วของน้ำจะลดลงและถูกเปลี่ยนเป็นแรงดันที่เพิ่มขึ้น",
+            "segments": [
+              {
+                "text": "ใบพัดจะเหวี่ยงน้ำออกจากศูนย์กลางด้วยความเร็วสูง เมื่อเข้าสู่เสื้อก้นหอยที่มีรูปร่างค่อย ๆ ขยายออก ความเร็วของน้ำจะลดลงและถูกเปลี่ยนเป็นแรงดันที่เพิ่มขึ้น",
+                "startTime": 41,
+                "endTime": 57
+              }
+            ]
+          },
+          "camera": {
+            "type": "tracking",
+            "ease": "smooth",
+            "orbit": {
+              "from": {
+                "yaw": -2.2,
+                "pitch": 1.2,
+                "zoom": 1.04
+              },
+              "to": {
+                "yaw": 2.2,
+                "pitch": 1.6,
+                "zoom": 1
+              },
+              "ease": "smooth"
+            }
+          },
+          "canvas": {
+            "type": "blueprint",
+            "blueprintId": "pump-direct-drive-cutaway-video",
+            "frames": [
+              {
+                "frame": 2460,
+                "timestamp": 41,
+                "stage": -1
+              },
+              {
+                "frame": 3420,
+                "timestamp": 57,
+                "stage": -1
+              }
+            ]
+          }
+        }
+      ],
+      "startTime": 41,
+      "endTime": 57
+    },
+    {
+      "id": "s06-high-pressure-discharge",
+      "name": "ส่งออกแรงดันสูง",
+      "shots": [
+        {
+          "id": "s06-high-pressure-discharge-shot",
+          "sceneId": "s06-high-pressure-discharge",
+          "startTime": 57,
+          "endTime": 69,
+          "narration": {
+            "text": "น้ำที่ผ่านการเพิ่มแรงดันในเสื้อก้นหอยจะถูกส่งขึ้นไปยังท่อส่ง และจ่ายไปยังจุดใช้งานหรือระบบที่ต้องการแรงดัน",
+            "segments": [
+              {
+                "text": "น้ำที่ผ่านการเพิ่มแรงดันในเสื้อก้นหอยจะถูกส่งขึ้นไปยังท่อส่ง และจ่ายไปยังจุดใช้งานหรือระบบที่ต้องการแรงดัน",
+                "startTime": 57,
+                "endTime": 69
+              }
+            ]
+          },
+          "camera": {
+            "type": "tracking",
+            "ease": "smooth",
+            "orbit": {
+              "from": {
+                "yaw": -1.2000000000000002,
+                "pitch": 1.2,
+                "zoom": 1.04
+              },
+              "to": {
+                "yaw": 3.2,
+                "pitch": 1.6,
+                "zoom": 1
+              },
+              "ease": "smooth"
+            }
+          },
+          "canvas": {
+            "type": "blueprint",
+            "blueprintId": "pump-direct-drive-cutaway-video",
+            "frames": [
+              {
+                "frame": 3420,
+                "timestamp": 57,
+                "stage": -1
+              },
+              {
+                "frame": 4140,
+                "timestamp": 69,
+                "stage": -1
+              }
+            ]
+          }
+        }
+      ],
+      "startTime": 57,
+      "endTime": 69
+    },
+    {
+      "id": "s07-energy-conversion",
+      "name": "การแปลงพลังงาน",
+      "shots": [
+        {
+          "id": "s07-energy-conversion-shot",
+          "sceneId": "s07-energy-conversion",
+          "startTime": 69,
+          "endTime": 78,
+          "narration": {
+            "text": "สรุปแล้ว ปั๊มหอยโข่งทำงานโดยแปลงพลังงานไฟฟ้าจากมอเตอร์ให้เป็นพลังงานจลน์ของน้ำ แล้วเปลี่ยนเป็นแรงดันสูงสำหรับส่งไปใช้งาน",
+            "segments": [
+              {
+                "text": "สรุปแล้ว ปั๊มหอยโข่งทำงานโดยแปลงพลังงานไฟฟ้าจากมอเตอร์ให้เป็นพลังงานจลน์ของน้ำ แล้วเปลี่ยนเป็นแรงดันสูงสำหรับส่งไปใช้งาน",
+                "startTime": 69,
+                "endTime": 78
+              }
+            ]
+          },
+          "camera": {
+            "type": "tracking",
+            "ease": "smooth",
+            "orbit": {
+              "from": {
+                "yaw": -0.20000000000000018,
+                "pitch": 1.2,
+                "zoom": 1.04
+              },
+              "to": {
+                "yaw": 4.2,
+                "pitch": 1.6,
+                "zoom": 1
+              },
+              "ease": "smooth"
+            }
+          },
+          "canvas": {
+            "type": "blueprint",
+            "blueprintId": "pump-direct-drive-cutaway-video",
+            "frames": [
+              {
+                "frame": 4140,
+                "timestamp": 69,
+                "stage": -1
+              },
+              {
+                "frame": 4680,
+                "timestamp": 78,
+                "stage": -1
+              }
+            ]
+          }
+        }
+      ],
+      "startTime": 69,
+      "endTime": 78
+    },
+    {
+      "id": "s08-safety-summary",
+      "name": "ข้อควรระวัง",
+      "shots": [
+        {
+          "id": "s08-safety-summary-shot",
+          "sceneId": "s08-safety-summary",
+          "startTime": 78,
+          "endTime": 85,
+          "narration": {
+            "text": "เมื่อบำรุงรักษา ต้องปิดวาล์วแยกส่วนระบบ และระวังชิ้นส่วนหมุนอย่างคัปปลิงและใบพัดเสมอ",
+            "segments": [
+              {
+                "text": "เมื่อบำรุงรักษา ต้องปิดวาล์วแยกส่วนระบบ และระวังชิ้นส่วนหมุนอย่างคัปปลิงและใบพัดเสมอ",
+                "startTime": 78,
+                "endTime": 85
+              }
+            ]
+          },
+          "camera": {
+            "type": "tracking",
+            "ease": "smooth",
+            "orbit": {
+              "from": {
+                "yaw": 0.7999999999999998,
+                "pitch": 1.2,
+                "zoom": 1.06
+              },
+              "to": {
+                "yaw": 5.2,
+                "pitch": 1.6,
+                "zoom": 0.97
+              },
+              "ease": "smooth"
+            }
+          },
+          "canvas": {
+            "type": "blueprint",
+            "blueprintId": "pump-direct-drive-cutaway-video",
+            "frames": [
+              {
+                "frame": 4680,
+                "timestamp": 78,
+                "stage": -1
+              },
+              {
+                "frame": 5100,
+                "timestamp": 85,
+                "stage": -1
+              }
+            ]
+          }
+        }
+      ],
+      "startTime": 78,
+      "endTime": 85
+    },
+    {
+      "id": "s09-outro",
+      "name": "ปิดท้าย",
+      "shots": [
+        {
+          "id": "s09-outro-shot",
+          "sceneId": "s09-outro",
+          "startTime": 85,
+          "endTime": 90,
+          "narration": {
+            "text": "ปั๊มหอยโข่งต่อตรงเป็นทางเลือกที่เรียบง่ายและเชื่อถือได้สำหรับระบบที่ต้องการแรงดันสูงต่อเนื่อง",
+            "segments": [
+              {
+                "text": "ปั๊มหอยโข่งต่อตรงเป็นทางเลือกที่เรียบง่ายและเชื่อถือได้สำหรับระบบที่ต้องการแรงดันสูงต่อเนื่อง",
+                "startTime": 85,
+                "endTime": 90
+              }
+            ]
+          },
+          "camera": {
+            "type": "tracking",
+            "ease": "smooth",
+            "orbit": {
+              "from": {
+                "yaw": 1.7999999999999998,
+                "pitch": 1.2,
+                "zoom": 1.04
+              },
+              "to": {
+                "yaw": 6.2,
+                "pitch": 1.6,
+                "zoom": 1
+              },
+              "ease": "smooth"
+            }
+          },
+          "canvas": {
+            "type": "blueprint",
+            "blueprintId": "pump-direct-drive-cutaway-video",
+            "frames": [
+              {
+                "frame": 5100,
+                "timestamp": 85,
+                "stage": -1
+              },
+              {
+                "frame": 5400,
+                "timestamp": 90,
+                "stage": -1
+              }
+            ]
+          }
+        }
+      ],
+      "startTime": 85,
+      "endTime": 90
+    }
+  ],
+  "captions": {
+    "position": "bottom",
+    "fontSize": 44,
+    "fontFamily": "IBM Plex Sans Thai",
+    "color": "#FFFFFF",
+    "backgroundColor": "#0b0e14cc",
+    "padding": [
+      16,
+      30,
+      16,
+      30
+    ],
+    "lineHeight": 1.45,
+    "maxWidth": 1400,
+    "animation": {
+      "type": "fade",
+      "duration": 0.28
+    }
+  },
+  "motion": {
+    "enabled": true,
+    "blend": 1.2,
+    "sway": 5,
+    "tilt": 1.6,
+    "breathe": 0.03,
+    "ease": "smooth"
+  },
+  "renderPipeline": {
+    "stages": [
+      {
+        "name": "render_blueprint",
+        "input": {
+          "type": "blueprint",
+          "source": "pump-direct-drive-cutaway-video"
+        },
+        "output": {
+          "type": "frames",
+          "destination": "frames"
+        },
+        "parameters": {
+          "size": 1920,
+          "motion": {
+            "enabled": true,
+            "blend": 1.2,
+            "sway": 5,
+            "tilt": 1.6,
+            "breathe": 0.03,
+            "ease": "smooth"
+          }
+        }
+      },
+      {
+        "name": "composite_clip",
+        "input": {
+          "type": "frames",
+          "source": "frames"
+        },
+        "output": {
+          "type": "video",
+          "destination": "pump-direct-drive-cutaway-video.webm"
+        },
+        "parameters": {
+          "fps": 60,
+          "width": 1080,
+          "height": 1920,
+          "captions": true,
+          "codec": "vp9",
+          "bitrate": 8000
+        }
+      }
+    ],
+    "outputFormat": {
+      "container": "webm",
+      "videoCodec": "vp9",
+      "audioCodec": "opus",
+      "bitrate": 8000,
+      "frameRate": 60
+    }
+  }
+}

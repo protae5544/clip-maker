@@ -1,33 +1,340 @@
 {
   "title": "ปั๊มหอยโข่งต่อตรงกับมอเตอร์ ผ่าเสื้อปั๊มให้เห็นใบพัด",
   "bg": "#1a2a33",
-  "defaultCam": [128, 82, 168],
+  "defaultCam": [
+    128,
+    82,
+    168
+  ],
   "stages": [
-    { "name": "มอเตอร์ส่งกำลัง", "desc": "มอเตอร์ไฟฟ้าหมุนเพลา คัปปลิงต่อเพลามอเตอร์เข้ากับเพลาปั๊มและรับการเยื้องศูนย์เล็กน้อยแทนตลับลูกปืน", "focus": ["motor", "coupling", "motor_stand"] },
-    { "name": "น้ำเข้าที่ตาใบพัด", "desc": "ใบพัดที่หมุนทำให้ความดันตรงกลางต่ำลง น้ำจากท่อดูดจึงไหลเข้าสู่ตาใบพัดตามแนวแกน", "focus": ["suction", "pump", "valve"] },
-    { "name": "เหวี่ยงน้ำออกสู่ก้นหอย", "desc": "ครีบโค้งเหวี่ยงน้ำออกไปที่ขอบด้วยความเร็วสูง เสื้อปั๊มทรงก้นหอยกว้างขึ้นเรื่อย ๆ จึงเปลี่ยนความเร็วเป็นความดัน", "focus": ["pump"] },
-    { "name": "ส่งออกแรงดันสูง", "desc": "น้ำที่มีความดันแล้วพุ่งขึ้นท่อส่งไปใช้งานต่อ", "focus": ["discharge", "pump"] }
+    {
+      "name": "มอเตอร์ส่งกำลัง",
+      "desc": "มอเตอร์ไฟฟ้าหมุนเพลา คัปปลิงต่อเพลามอเตอร์เข้ากับเพลาปั๊มและรับการเยื้องศูนย์เล็กน้อยแทนตลับลูกปืน",
+      "focus": [
+        "motor",
+        "coupling",
+        "motor_stand"
+      ]
+    },
+    {
+      "name": "น้ำเข้าที่ตาใบพัด",
+      "desc": "ใบพัดที่หมุนทำให้ความดันตรงกลางต่ำลง น้ำจากท่อดูดจึงไหลเข้าสู่ตาใบพัดตามแนวแกน",
+      "focus": [
+        "suction",
+        "pump",
+        "valve"
+      ]
+    },
+    {
+      "name": "เหวี่ยงน้ำออกสู่ก้นหอย",
+      "desc": "ครีบโค้งเหวี่ยงน้ำออกไปที่ขอบด้วยความเร็วสูง เสื้อปั๊มทรงก้นหอยกว้างขึ้นเรื่อย ๆ จึงเปลี่ยนความเร็วเป็นความดัน",
+      "focus": [
+        "pump"
+      ]
+    },
+    {
+      "name": "ส่งออกแรงดันสูง",
+      "desc": "น้ำที่มีความดันแล้วพุ่งขึ้นท่อส่งไปใช้งานต่อ",
+      "focus": [
+        "discharge",
+        "pump"
+      ]
+    }
   ],
   "parts": [
-    { "id": "base", "type": "box", "size": [128, 4, 50], "pos": [-8, -35.6, 0], "material": "darksteel", "bolts": true, "label": "ฐานเหล็กร่วม", "sub": "รักษาแนวเพลาให้ตรงกัน" },
-    { "id": "pump", "type": "pump", "radius": 19, "on": "base", "at": [36, 0], "speed": 4, "color": "#2f7f93", "label": "เสื้อปั๊มทรงก้นหอย", "sub": "เปลี่ยนความเร็วน้ำเป็นความดัน" },
-    { "id": "motor_stand", "type": "box", "size": [44, 16.8, 36], "on": "base", "at": [-40, 0], "material": "iron" },
-    { "id": "motor", "type": "motor", "radius": 15, "length": 58, "on": "motor_stand", "speed": 4, "color": "#4d6a86", "label": "มอเตอร์ไฟฟ้า", "sub": "ครีบรอบตัวช่วยระบายความร้อน" },
-    { "id": "coupling", "type": "cylinder", "radius": 6, "height": 9, "axis": "x", "pos": [-13, 0, 0], "material": "brass", "bolts": 6, "label": "คัปปลิง", "sub": "ต่อเพลามอเตอร์กับเพลาปั๊ม" },
-    { "id": "guard", "type": "glassBox", "size": [17, 19, 19], "pos": [-13, 0, 0] },
-    { "id": "valve", "type": "valve", "radius": 6.6, "pos": [78, 0, 0], "color": "#4d6a86", "label": "วาล์วกั้น", "sub": "ปิดเพื่อถอดปั๊มซ่อมได้" },
-    { "id": "pillar", "type": "box", "size": [7, 26, 12], "pos": [78, -22.4, 0], "material": "darksteel" },
-    { "id": "pad", "type": "box", "size": [20, 4, 26], "on": "pillar", "face": "bottom", "material": "darksteel", "bolts": true }
+    {
+      "id": "base",
+      "type": "box",
+      "size": [
+        128,
+        4,
+        50
+      ],
+      "pos": [
+        -8,
+        -35.6,
+        0
+      ],
+      "material": "darksteel",
+      "bolts": true,
+      "label": "ฐานเหล็กร่วม",
+      "sub": "รักษาแนวเพลาให้ตรงกัน"
+    },
+    {
+      "id": "pump",
+      "type": "pump",
+      "radius": 19,
+      "on": "base",
+      "at": [
+        36,
+        0
+      ],
+      "speed": 4,
+      "color": "#2f7f93",
+      "label": "เสื้อปั๊มทรงก้นหอย",
+      "sub": "เปลี่ยนความเร็วน้ำเป็นความดัน"
+    },
+    {
+      "id": "motor_stand",
+      "type": "box",
+      "size": [
+        44,
+        16.8,
+        36
+      ],
+      "on": "base",
+      "at": [
+        -40,
+        0
+      ],
+      "material": "iron"
+    },
+    {
+      "id": "motor",
+      "type": "motor",
+      "radius": 15,
+      "length": 58,
+      "on": "motor_stand",
+      "speed": 4,
+      "color": "#4d6a86",
+      "label": "มอเตอร์ไฟฟ้า",
+      "sub": "ครีบรอบตัวช่วยระบายความร้อน"
+    },
+    {
+      "id": "coupling",
+      "type": "cylinder",
+      "radius": 6,
+      "height": 9,
+      "axis": "x",
+      "pos": [
+        -13,
+        0,
+        0
+      ],
+      "material": "brass",
+      "bolts": 6,
+      "label": "คัปปลิง",
+      "sub": "ต่อเพลามอเตอร์กับเพลาปั๊ม"
+    },
+    {
+      "id": "guard",
+      "type": "glassBox",
+      "size": [
+        17,
+        19,
+        19
+      ],
+      "pos": [
+        -13,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "valve",
+      "type": "valve",
+      "radius": 6.6,
+      "pos": [
+        78,
+        0,
+        0
+      ],
+      "color": "#4d6a86",
+      "label": "วาล์วกั้น",
+      "sub": "ปิดเพื่อถอดปั๊มซ่อมได้"
+    },
+    {
+      "id": "pillar",
+      "type": "box",
+      "size": [
+        7,
+        26,
+        12
+      ],
+      "pos": [
+        78,
+        -22.4,
+        0
+      ],
+      "material": "darksteel"
+    },
+    {
+      "id": "pad",
+      "type": "box",
+      "size": [
+        20,
+        4,
+        26
+      ],
+      "on": "pillar",
+      "face": "bottom",
+      "material": "darksteel",
+      "bolts": true
+    }
   ],
   "tubes": [
-    { "id": "suction", "radius": 6.6, "material": "steel", "flange": true, "points": [[61, 0, 0], [37, 0, 0]] },
-    { "id": "inlet", "radius": 6.6, "material": "steel", "flange": true, "points": [[95.4, 0, 0], [128, 0, 0]], "label": "ท่อดูด", "sub": "น้ำเข้าตามแนวแกน" },
-    { "id": "discharge", "radius": 7.4, "material": "steel", "flange": true, "points": [[36, 39.5, 26.6], [36, 72, 26.6], [-64, 72, 26.6]], "label": "ท่อส่งแรงดันสูง", "sub": "น้ำออกไปใช้งาน" }
+    {
+      "id": "suction",
+      "radius": 6.6,
+      "material": "steel",
+      "flange": true,
+      "points": [
+        [
+          61,
+          0,
+          0
+        ],
+        [
+          37,
+          0,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "inlet",
+      "radius": 6.6,
+      "material": "steel",
+      "flange": true,
+      "points": [
+        [
+          95.4,
+          0,
+          0
+        ],
+        [
+          128,
+          0,
+          0
+        ]
+      ],
+      "label": "ท่อดูด",
+      "sub": "น้ำเข้าตามแนวแกน"
+    },
+    {
+      "id": "discharge",
+      "radius": 7.4,
+      "material": "steel",
+      "flange": true,
+      "points": [
+        [
+          36,
+          39.5,
+          26.6
+        ],
+        [
+          36,
+          72,
+          26.6
+        ],
+        [
+          -64,
+          72,
+          26.6
+        ]
+      ],
+      "label": "ท่อส่งแรงดันสูง",
+      "sub": "น้ำออกไปใช้งาน"
+    }
   ],
   "flows": [
-    { "name": "น้ำเข้าท่อดูด", "along": "suction", "style": "droplet", "count": 5, "size": 2.6, "speed": 0.8, "colorStart": "#38bdf8", "colorEnd": "#38bdf8" },
-    { "name": "น้ำก่อนวาล์ว", "along": "inlet", "reverse": true, "style": "droplet", "count": 6, "size": 2.6, "speed": 0.6, "colorStart": "#38bdf8", "colorEnd": "#38bdf8" },
-    { "name": "น้ำหมุนในก้นหอย", "style": "droplet", "count": 26, "size": 2.1, "speed": 0.24, "colorStart": "#38bdf8", "colorEnd": "#2563eb", "points": [[40, 0, 0], [37, 6, 9], [35, 19, 13], [35, 25, -6], [35, 12, -23], [35, -10, -24], [35, -26, -8], [35, -24, 14], [35, -8, 27], [36, 14, 28], [36, 39, 26.6]] },
-    { "name": "น้ำแรงดันสูง", "along": "discharge", "style": "droplet", "count": 16, "size": 2.8, "speed": 0.3, "colorStart": "#2563eb", "colorEnd": "#2563eb" }
-  ]
+    {
+      "name": "น้ำเข้าท่อดูด",
+      "along": "suction",
+      "style": "droplet",
+      "count": 5,
+      "size": 2.6,
+      "speed": 0.8,
+      "colorStart": "#38bdf8",
+      "colorEnd": "#38bdf8"
+    },
+    {
+      "name": "น้ำก่อนวาล์ว",
+      "along": "inlet",
+      "reverse": true,
+      "style": "droplet",
+      "count": 6,
+      "size": 2.6,
+      "speed": 0.6,
+      "colorStart": "#38bdf8",
+      "colorEnd": "#38bdf8"
+    },
+    {
+      "name": "น้ำหมุนในก้นหอย",
+      "style": "droplet",
+      "count": 26,
+      "size": 2.1,
+      "speed": 0.24,
+      "colorStart": "#38bdf8",
+      "colorEnd": "#2563eb",
+      "points": [
+        [
+          40,
+          0,
+          0
+        ],
+        [
+          37,
+          6,
+          9
+        ],
+        [
+          35,
+          19,
+          13
+        ],
+        [
+          35,
+          25,
+          -6
+        ],
+        [
+          35,
+          12,
+          -23
+        ],
+        [
+          35,
+          -10,
+          -24
+        ],
+        [
+          35,
+          -26,
+          -8
+        ],
+        [
+          35,
+          -24,
+          14
+        ],
+        [
+          35,
+          -8,
+          27
+        ],
+        [
+          36,
+          14,
+          28
+        ],
+        [
+          36,
+          39,
+          26.6
+        ]
+      ]
+    },
+    {
+      "name": "น้ำแรงดันสูง",
+      "along": "discharge",
+      "style": "droplet",
+      "count": 16,
+      "size": 2.8,
+      "speed": 0.3,
+      "colorStart": "#2563eb",
+      "colorEnd": "#2563eb"
+    }
+  ],
+  "id": "pump-direct-drive-cutaway-video"
 }

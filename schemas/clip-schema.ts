@@ -21,6 +21,28 @@ export interface Clip {
   audio?: AudioTrack;
   captions?: CaptionLayout; // การจัดวางคำบรรยาย
   renderPipeline?: RenderPipeline; // ไปป์ไลน์การเรนเดอร์
+  motion?: ClipMotion; // การกำกับกล้อง/จังหวะการเคลื่อนไหว
+}
+
+/** รูปแบบความเร่งของการเคลื่อนที่ (easing) */
+export type EaseName = "linear" | "in" | "out" | "inOut" | "smooth";
+
+/**
+ * การกำกับกล้องของคลิป
+ * Renderer เกลี่ยกล้องระหว่างขั้นตอนด้วยค่านี้ ทำให้การเปลี่ยนช็อตไม่สะดุด
+ */
+export interface ClipMotion {
+  /** เปิดการกำกับกล้องอัตโนมัติ (ค่าเริ่มต้นเปิด) */
+  enabled?: boolean;
+  /** ระยะเวลาที่ใช้เกลี่ยกล้องข้ามขั้นตอน หน่วยวินาที (Transition ยิ่งยาวยิ่งนุ่ม) */
+  blend?: number;
+  /** แอมพลิจูดกวาดกล้องซ้าย-ขวารอบชิ้นงาน หน่วยองศา */
+  sway?: number;
+  /** แอมพลิจูดเงย-ก้มกล้อง หน่วยองศา */
+  tilt?: number;
+  /** ความลึกของการซูมเบา ๆ ตามจังหวะบทพากย์ (สัดส่วนระยะกล้อง เช่น 0.03 = 3%) */
+  breathe?: number;
+  ease?: EaseName;
 }
 
 /**
@@ -110,12 +132,33 @@ export interface CameraState {
 }
 
 /**
+ * กล้องเชิงมุมรอบชิ้นงาน สัมพัทธ์กับกรอบภาพที่เอนจินจัดให้ของขั้นตอนนั้น
+ * ใช้คู่กับ Blueprint เสมอ: ระยะพอดีกรอบคำนวณจากชิ้นส่วนจริงในแต่ละขั้นตอน
+ */
+export interface CameraOrbit {
+  /** องศา: กวาดกล้องรอบแกนตั้ง (บวก = ขยับไปทางขวา) */
+  yaw?: number;
+  /** องศา: เงยขึ้น (บวก) หรือกดลง (ลบ) */
+  pitch?: number;
+  /** ตัวคูณระยะกล้อง: 1 = พอดีกรอบ, ต่ำกว่า 1 = เข้าใกล้ชิ้นงาน */
+  zoom?: number;
+}
+
+/**
  * มุมกล้อง (Camera Shot)
+ * - orbit: ทางโคจรรอบจุดโฟกัสของขั้นตอน (แนะนำ ใช้กับ Blueprint ทุกครั้ง)
+ * - from/to: พิกัดกล้องในโลกแบบตรง (สำหรับเครื่องมือภายนอกที่คำนวณกล้องเอง)
  */
 export interface CameraShot {
   type: "static" | "pan" | "zoom" | "tracking";
-  from: CameraState;
+  from?: CameraState;
   to?: CameraState; // สำหรับ motion shot
+  orbit?: {
+    from: CameraOrbit;
+    to?: CameraOrbit;
+    ease?: EaseName;
+  };
+  ease?: EaseName;
 }
 
 /**

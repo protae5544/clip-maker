@@ -2,22 +2,34 @@
 
 ## ภาพรวม
 
-Director pipeline เป็นโปรแกรมที่ทำงานเป็น: เขียนบท → สตอรี่บอร์ด → วาง routine → ผลิตคลิป
+ระบบผลิตคลิปมีสามแกน แต่ละแกนมีเจ้าของงาน ไฟล์สัญญา และด่านตรวจของตัวเอง ส่งงานกันด้วยไฟล์ JSON อย่างเดียว ห้ามข้ามด่าน
+
+| แกน | เจ้าของ | ไฟล์สัญญา | ด่านตรวจ |
+|---|---|---|---|
+| 1 เรื่อง เล่าอะไร | ผู้เขียนบท | `clip-brief-schema`, `director-schema` | หนึ่งช็อตหนึ่งใจความ |
+| 2 ภาพ อะไรอยู่ตรงไหน | ช่างแบบ | `blueprint-schema` | `focus` ชี้ชิ้นส่วนที่มีจริง |
+| 3 เวลา กล้องไปทางไหน | ผู้กำกับที่เป็นโค้ดกับ Renderer | `clip-schema` | คู่ไฟล์ id ตรง ช็อตไม่ทับเวลา |
+
+ใบสั่งผลิตรวม (`VideoProductionSchema`) ครอบทั้งสามแกน ดูส่วนท้ายไฟล์นี้
 
 ## Flow การทำงาน
 
 ```
 Owner ให้หัวข้อ (เช่น "มอเตอร์ขับเฟือง")
         ↓
-Agent เขียนบท (Script)
+แกน 1: เขียนบท (Script) + สตอรี่บอร์ด (Storyboard)
         ↓
-Agent วางสตอรี่บอร์ด (Storyboard)
-        ↓
-Agent สร้าง Blueprint ต่อช็อต (ใช้ validateAgentBlueprint)
-        ↓
+แกน 2: สร้าง Blueprint ต่อเรื่อง (ใช้ validateAgentBlueprint)
+        ↓                     ↖ มีวัตถุในคลังแล้วหยิบมาใช้ซ้ำ
 ประกอบ Clip Plan (ClipPlan)
         ↓
-Engine Render → คลิป
+แกน 3: buildClip() ประกอบ clip.json คู่กับ blueprint.json
+        ↓
+ตรวจคู่ไฟล์ validateClipPair() ต้องไม่มี error
+        ↓
+Renderer เล่นและอัดวิดีโอแนวตั้ง 9:16
+        ↓
+ด่านคุณภาพ QA → Owner ตรวจรอบสุดท้าย
 ```
 
 ## ขั้นตอน
@@ -169,24 +181,28 @@ const clipPlan: ClipPlan = {
 - `blueprint.json` - Blueprint จาก demos.ts (demo ลำดับ 2)
 - `clip.json` - ผลลัพธ์จาก adapter (สร้างด้วย `generate-clip.ts`)
 
-### ข้อจำกัดของ Renderer
+### ข้อจำกัดของ Renderer (รู้กันก่อนเริ่มงาน)
 
-Renderer ปัจจุบัน **ไม่รองรับ**ฟีเจอร์บางอย่างจาก schema ใหม่:
-
+- ไฟล์วิดีโอที่อัดมีภาพกับคำบรรยาย เสียงพากย์ไทยฟังได้เฉพาะตอนเล่นใน Renderer ยังไม่ถูกอัดลงไฟล์
+- งาน 0 บาทใช้ของฟรีทั้งหมด: Three.js ในเบราว์เซอร์ เสียงพากย์ของเครื่อง WebCodecs กับ `webm-muxer` ฟอนต์ไทยแบบฝังในเว็บเอง โฮสต์ไฟล์นิ่ง Vercel
+- หนี้เทคนิคที่จดไว้: `webm-muxer` เลิกพัฒนาแล้ว ตัวแทนคือ Mediabunny ยังไม่ต้องย้ายตอนนี้
 - **ไม่รองรับ**: master output 3840×2160 60fps 10-bit (browser render ในขนาดที่ตั้งไว้)
 - **ไม่รองรับ**: music และ SFX playback (มีเฉพาะ Thai speech synthesis สำหรับ narration)
 - **ไม่รองรับ**: logo/branding asset compositing
 - **ไม่รองรับ**: sidecar SRT/VTT generation
-- **ไม่รองรับ**: camera preset semantics ที่ซับซ้อน (ใช้ preset จาก data.cameraPresets ได้ แต่ movement ไม่ถูก render)
 - **ไม่รองรับ**: cutaway/explode/flow/pressure overlays ใน sceneState (engine ไม่มี visual เหล่านี้)
-- **ไม่รองรับ**: full scene transitions และ visual motion directives
 
 Renderer ทำได้จริง:
-- โหลด blueprint และแสดงภาพ 3D line mode
-- เล่นคลิปตาม timing
-- แสดง captions
+- โหลด blueprint และแสดงภาพ 3D line mode พร้อมกล้องผู้กำกับ (blend/sway/tilt/breathe)
+- เล่นคลิปตาม timing แสดง captions แบบ crossfade
 - Thai speech synthesis สำหรับ narration
-- Browser WebM recording ผ่าน MediaRecorder
+- อัดวิดีโอทีละเฟรมแบบ frame-exact ด้วย WebCodecs (ถอยไป MediaRecorder ให้เอง)
+
+### ด่านคุณภาพก่อนนับว่าเสร็จ
+
+1. `validateClipPair()` ต้องไม่มี error (id ตรงกันทั้งสองไฟล์ ช็อตไม่ทับเวลา คำบรรยายอยู่ในช่วงช็อต `focus` ชี้ชิ้นส่วนที่มีจริง)
+2. ค่าเริ่มต้นเป็นจอแนวตั้ง 1080x1920 สำหรับ Reels/Shorts
+3. เปิดไฟล์ WebM ที่อัดจริงดูอีกรอบ ไม่ผ่านห้ามนับว่าเสร็จ
 
 ## ตัวอย่าง
 

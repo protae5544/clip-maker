@@ -1,0 +1,566 @@
+{
+  "id": "clip_bike_gearshift",
+  "title": "กลไกเปลี่ยนเกียร์จักรยาน",
+  "description": "สายใน ตีนผี เฟืองหลัง และโซ่ · 3 ฉาก 9 ช็อต",
+  "fps": 30,
+  "duration": 37,
+  "resolution": [
+    1920,
+    1080
+  ],
+  "scenes": [
+    {
+      "id": "scene_1",
+      "name": "สายดึงจุดไหน",
+      "startTime": 0,
+      "endTime": 12,
+      "shots": [
+        {
+          "id": "shot_1",
+          "sceneId": "scene_1",
+          "startTime": 0,
+          "endTime": 3,
+          "narration": {
+            "text": "กดชิปเตอร์ที่แฮนด์",
+            "segments": [
+              {
+                "text": "กดชิปเตอร์ที่แฮนด์",
+                "startTime": 0,
+                "endTime": 3
+              }
+            ]
+          },
+          "camera": {
+            "type": "tracking",
+            "ease": "smooth",
+            "orbit": {
+              "from": {
+                "yaw": 0,
+                "pitch": 1,
+                "zoom": 1.07
+              },
+              "to": {
+                "yaw": 2.3,
+                "pitch": 1.5,
+                "zoom": 1
+              },
+              "ease": "smooth"
+            }
+          },
+          "canvas": {
+            "type": "blueprint",
+            "blueprintId": "clip_bike_gearshift",
+            "frames": [
+              {
+                "frame": 0,
+                "timestamp": 0,
+                "stage": 0
+              },
+              {
+                "frame": 90,
+                "timestamp": 3,
+                "stage": 0
+              }
+            ]
+          }
+        },
+        {
+          "id": "shot_2",
+          "sceneId": "scene_1",
+          "startTime": 3,
+          "endTime": 7,
+          "narration": {
+            "text": "สายในถูกดึงตึงทันที วิ่งไปตามเฟรม",
+            "segments": [
+              {
+                "text": "สายในถูกดึงตึงทันที วิ่งไปตามเฟรม",
+                "startTime": 3,
+                "endTime": 7
+              }
+            ]
+          },
+          "camera": {
+            "type": "tracking",
+            "ease": "smooth",
+            "orbit": {
+              "from": {
+                "yaw": 2.3,
+                "pitch": 1.5,
+                "zoom": 1
+              },
+              "to": {
+                "yaw": 4.6,
+                "pitch": 1.8,
+                "zoom": 1
+              },
+              "ease": "smooth"
+            }
+          },
+          "canvas": {
+            "type": "blueprint",
+            "blueprintId": "clip_bike_gearshift",
+            "frames": [
+              {
+                "frame": 90,
+                "timestamp": 3,
+                "stage": 0
+              },
+              {
+                "frame": 210,
+                "timestamp": 7,
+                "stage": 0
+              }
+            ]
+          }
+        },
+        {
+          "id": "shot_3",
+          "sceneId": "scene_1",
+          "startTime": 7,
+          "endTime": 12,
+          "narration": {
+            "text": "มันไม่ได้ดันโซ่โดยตรง แต่ไปดึงแขนตีนผีที่ด้านหลัง",
+            "segments": [
+              {
+                "text": "มันไม่ได้ดันโซ่โดยตรง แต่ไปดึงแขนตีนผีที่ด้านหลัง",
+                "startTime": 7,
+                "endTime": 12
+              }
+            ]
+          },
+          "camera": {
+            "type": "tracking",
+            "ease": "smooth",
+            "orbit": {
+              "from": {
+                "yaw": 4.6,
+                "pitch": 1.8,
+                "zoom": 1
+              },
+              "to": {
+                "yaw": 5.4,
+                "pitch": 1.6,
+                "zoom": 1.045
+              },
+              "ease": "smooth"
+            }
+          },
+          "canvas": {
+            "type": "blueprint",
+            "blueprintId": "clip_bike_gearshift",
+            "frames": [
+              {
+                "frame": 210,
+                "timestamp": 7,
+                "stage": 0
+              },
+              {
+                "frame": 360,
+                "timestamp": 12,
+                "stage": 0
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "scene_2",
+      "name": "กระทบอะไรต่อ",
+      "startTime": 12,
+      "endTime": 25,
+      "shots": [
+        {
+          "id": "shot_4",
+          "sceneId": "scene_2",
+          "startTime": 12,
+          "endTime": 16,
+          "narration": {
+            "text": "แขนตีนผีขยับเข้าด้านใน พาโซ่ไปด้านข้าง",
+            "segments": [
+              {
+                "text": "แขนตีนผีขยับเข้าด้านใน พาโซ่ไปด้านข้าง",
+                "startTime": 12,
+                "endTime": 16
+              }
+            ]
+          },
+          "camera": {
+            "type": "tracking",
+            "ease": "smooth",
+            "orbit": {
+              "from": {
+                "yaw": 5.4,
+                "pitch": 1.6,
+                "zoom": 1.045
+              },
+              "to": {
+                "yaw": 4.1,
+                "pitch": 1.1,
+                "zoom": 1
+              },
+              "ease": "smooth"
+            }
+          },
+          "canvas": {
+            "type": "blueprint",
+            "blueprintId": "clip_bike_gearshift",
+            "frames": [
+              {
+                "frame": 360,
+                "timestamp": 12,
+                "stage": 1
+              },
+              {
+                "frame": 480,
+                "timestamp": 16,
+                "stage": 1
+              }
+            ]
+          }
+        },
+        {
+          "id": "shot_5",
+          "sceneId": "scene_2",
+          "startTime": 16,
+          "endTime": 21,
+          "narration": {
+            "text": "โซ่ที่กำลังหมุน ปีนขึ้นเฟืองที่ใหญ่ขึ้นทีละฟัน",
+            "segments": [
+              {
+                "text": "โซ่ที่กำลังหมุน ปีนขึ้นเฟืองที่ใหญ่ขึ้นทีละฟัน",
+                "startTime": 16,
+                "endTime": 21
+              }
+            ]
+          },
+          "camera": {
+            "type": "tracking",
+            "ease": "smooth",
+            "orbit": {
+              "from": {
+                "yaw": 4.1,
+                "pitch": 1.1,
+                "zoom": 1
+              },
+              "to": {
+                "yaw": 0.7,
+                "pitch": 0.1,
+                "zoom": 1
+              },
+              "ease": "smooth"
+            }
+          },
+          "canvas": {
+            "type": "blueprint",
+            "blueprintId": "clip_bike_gearshift",
+            "frames": [
+              {
+                "frame": 480,
+                "timestamp": 16,
+                "stage": 1
+              },
+              {
+                "frame": 630,
+                "timestamp": 21,
+                "stage": 1
+              }
+            ]
+          }
+        },
+        {
+          "id": "shot_6",
+          "sceneId": "scene_2",
+          "startTime": 21,
+          "endTime": 25,
+          "narration": {
+            "text": "ต้องปั่นอยู่ โซ่ถึงจะย้ายและเกาะสนิท",
+            "segments": [
+              {
+                "text": "ต้องปั่นอยู่ โซ่ถึงจะย้ายและเกาะสนิท",
+                "startTime": 21,
+                "endTime": 25
+              }
+            ]
+          },
+          "camera": {
+            "type": "tracking",
+            "ease": "smooth",
+            "orbit": {
+              "from": {
+                "yaw": 0.7,
+                "pitch": 0.1,
+                "zoom": 1
+              },
+              "to": {
+                "yaw": -2.4,
+                "pitch": -0.7,
+                "zoom": 1.045
+              },
+              "ease": "smooth"
+            }
+          },
+          "canvas": {
+            "type": "blueprint",
+            "blueprintId": "clip_bike_gearshift",
+            "frames": [
+              {
+                "frame": 630,
+                "timestamp": 21,
+                "stage": 1
+              },
+              {
+                "frame": 750,
+                "timestamp": 25,
+                "stage": 1
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "scene_3",
+      "name": "คนปั่นรู้สึกยังไง",
+      "startTime": 25,
+      "endTime": 37,
+      "shots": [
+        {
+          "id": "shot_7",
+          "sceneId": "scene_3",
+          "startTime": 25,
+          "endTime": 29.5,
+          "narration": {
+            "text": "เฟืองหลังใหญ่ขึ้น แรงที่ขาต้องออกน้อยลง",
+            "segments": [
+              {
+                "text": "เฟืองหลังใหญ่ขึ้น แรงที่ขาต้องออกน้อยลง",
+                "startTime": 25,
+                "endTime": 29.5
+              }
+            ]
+          },
+          "camera": {
+            "type": "tracking",
+            "ease": "smooth",
+            "orbit": {
+              "from": {
+                "yaw": -2.4,
+                "pitch": -0.7,
+                "zoom": 1.045
+              },
+              "to": {
+                "yaw": -4.9,
+                "pitch": -1.5,
+                "zoom": 1
+              },
+              "ease": "smooth"
+            }
+          },
+          "canvas": {
+            "type": "blueprint",
+            "blueprintId": "clip_bike_gearshift",
+            "frames": [
+              {
+                "frame": 750,
+                "timestamp": 25,
+                "stage": 2
+              },
+              {
+                "frame": 885,
+                "timestamp": 29.5,
+                "stage": 2
+              }
+            ]
+          }
+        },
+        {
+          "id": "shot_8",
+          "sceneId": "scene_3",
+          "startTime": 29.5,
+          "endTime": 33,
+          "narration": {
+            "text": "ปั่นเบาขึ้น แต่รอบขาเร็วขึ้น",
+            "segments": [
+              {
+                "text": "ปั่นเบาขึ้น แต่รอบขาเร็วขึ้น",
+                "startTime": 29.5,
+                "endTime": 33
+              }
+            ]
+          },
+          "camera": {
+            "type": "tracking",
+            "ease": "smooth",
+            "orbit": {
+              "from": {
+                "yaw": -4.9,
+                "pitch": -1.5,
+                "zoom": 1
+              },
+              "to": {
+                "yaw": -5.5,
+                "pitch": -1.8,
+                "zoom": 1
+              },
+              "ease": "smooth"
+            }
+          },
+          "canvas": {
+            "type": "blueprint",
+            "blueprintId": "clip_bike_gearshift",
+            "frames": [
+              {
+                "frame": 885,
+                "timestamp": 29.5,
+                "stage": 2
+              },
+              {
+                "frame": 990,
+                "timestamp": 33,
+                "stage": 2
+              }
+            ]
+          }
+        },
+        {
+          "id": "shot_9",
+          "sceneId": "scene_3",
+          "startTime": 33,
+          "endTime": 37,
+          "narration": {
+            "text": "นี่คือเหตุผลที่ขึ้นเนินต้องลดเกียร์",
+            "segments": [
+              {
+                "text": "นี่คือเหตุผลที่ขึ้นเนินต้องลดเกียร์",
+                "startTime": 33,
+                "endTime": 37
+              }
+            ]
+          },
+          "camera": {
+            "type": "tracking",
+            "ease": "smooth",
+            "orbit": {
+              "from": {
+                "yaw": -5.5,
+                "pitch": -1.8,
+                "zoom": 1
+              },
+              "to": {
+                "yaw": -4.5,
+                "pitch": -1.7,
+                "zoom": 1
+              },
+              "ease": "smooth"
+            }
+          },
+          "canvas": {
+            "type": "blueprint",
+            "blueprintId": "clip_bike_gearshift",
+            "frames": [
+              {
+                "frame": 990,
+                "timestamp": 33,
+                "stage": 2
+              },
+              {
+                "frame": 1110,
+                "timestamp": 37,
+                "stage": 2
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "captions": {
+    "position": "bottom",
+    "fontSize": 44,
+    "fontFamily": "IBM Plex Sans Thai",
+    "color": "#ffffff",
+    "backgroundColor": "#0b0e14cc",
+    "padding": [
+      16,
+      30,
+      16,
+      30
+    ],
+    "lineHeight": 1.45,
+    "maxWidth": 1400,
+    "animation": {
+      "type": "fade",
+      "duration": 0.28
+    }
+  },
+  "motion": {
+    "enabled": true,
+    "blend": 1.15,
+    "sway": 5.5,
+    "tilt": 1.8,
+    "breathe": 0.03,
+    "ease": "smooth"
+  },
+  "renderPipeline": {
+    "stages": [
+      {
+        "name": "render_blueprint",
+        "input": {
+          "type": "blueprint",
+          "source": "clip_bike_gearshift"
+        },
+        "output": {
+          "type": "frames",
+          "destination": "frames"
+        },
+        "parameters": {
+          "size": 1920,
+          "look": {
+            "mode": "line",
+            "paper": "ink",
+            "weight": 1,
+            "hatch": true,
+            "labels": true,
+            "xray": false,
+            "speed": 1
+          },
+          "motion": {
+            "enabled": true,
+            "blend": 1.15,
+            "sway": 5.5,
+            "tilt": 1.8,
+            "breathe": 0.03,
+            "ease": "smooth"
+          }
+        }
+      },
+      {
+        "name": "composite_clip",
+        "input": {
+          "type": "frames",
+          "source": "frames"
+        },
+        "output": {
+          "type": "video",
+          "destination": "clip_bike_gearshift.webm"
+        },
+        "parameters": {
+          "fps": 30,
+          "width": 1600,
+          "height": 900,
+          "captions": true,
+          "codec": "vp9",
+          "bitrate": 8000
+        }
+      }
+    ],
+    "outputFormat": {
+      "container": "webm",
+      "videoCodec": "vp9",
+      "audioCodec": "opus",
+      "bitrate": 8000,
+      "frameRate": 30
+    }
+  }
+}

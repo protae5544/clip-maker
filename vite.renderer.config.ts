@@ -1,26 +1,22 @@
 import path from "path";
 import { fileURLToPath } from "url";
 import { defineConfig } from "vite";
+import { viteSingleFile } from "vite-plugin-singlefile";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
+// หน้าจอเล่นคลิป: build แยกเป็น dist/renderer/index.html ไฟล์เดียว (ฝัง three.js + เอนจินวาดแบบ)
 export default defineConfig({
+  plugins: [viteSingleFile()],
   build: {
-    lib: {
-      entry: path.resolve(__dirname, 'src/renderer.ts'),
-      name: 'ClipRenderer',
-      fileName: 'renderer-bundle',
-      formats: ['es']
-    },
+    outDir: "dist",
+    emptyOutDir: false,
+    copyPublicDir: false,
+    target: "es2022",
     rollupOptions: {
-      output: {
-        entryFileNames: 'renderer-bundle.js',
-        chunkFileNames: 'renderer-bundle-[hash].js',
-        assetFileNames: 'renderer-bundle-[hash][extname]'
-      }
+      input: path.resolve(__dirname, "renderer/index.html"),
     },
-    outDir: 'dist'
   },
   resolve: {
     alias: {

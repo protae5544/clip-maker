@@ -243,11 +243,14 @@ const schema: VideoProductionSchema = JSON.parse(jsonString);
 const clip = videoProductionToClip(schema);
 ```
 
-Adapter ทำ:
+Adapter ทำ (ห้ามทิ้งแกนเวลา/กล้อง):
 - แปลง `scenes[]` → `Scene[]` + `Shot[]`
 - แปลง `captions[]` → `NarrationSegment[]`
 - Map scene time start/end → shot timing
 - แปลง design settings → caption layout
+- แปลง `design.motion` → `Clip.motion` และ `scenes[].visual.camera` → `Shot.camera.orbit` ทุกช็อต
+- เลือกความละเอียดจาก `aspectRatios` (เจอ 9:16 ใช้แนวตั้ง 1080x1920 เป็นค่าเริ่มต้น)
+- ตั้ง `canvas` ทุกช็อตให้อ้าง `project.id` ตรงกับ `blueprint.id` (เฟรมเริ่มต้นใช้ภาพรวม stage -1)
 
 ### ตัวอย่าง
 
@@ -269,11 +272,10 @@ Renderer ปัจจุบัน **ไม่รองรับ**ฟีเจอ
 - **ไม่รองรับ**: full scene transitions และ visual motion directives
 
 Renderer ทำได้จริง:
-- โหลด blueprint และแสดงภาพ 3D line mode
-- เล่นคลิปตาม timing
-- แสดง captions
-- Thai speech synthesis สำหรับ narration
-- Browser WebM recording ผ่าน MediaRecorder
+- โหลด blueprint และแสดงภาพ 3D line mode พร้อมกล้องผู้กำกับ (blend/sway/tilt/breathe)
+- เล่นคลิปตาม timing แสดง captions แบบ crossfade
+- Thai speech synthesis สำหรับ narration (ฟังตอนเล่น ไฟล์วิดีโอที่อัดมีแค่ภาพกับคำบรรยาย)
+- อัดวิดีโอทีละเฟรมแบบ frame-exact ด้วย WebCodecs (ถอยไป MediaRecorder ให้เอง)
 
 ## Schema ที่ใช้ร่วมกัน
 
