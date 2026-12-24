@@ -25,8 +25,8 @@
             "segments": [
               {
                 "text": "บีบก้านเบรกที่แฮนด์ด้วยนิ้วทั้งสี่",
-                "startTime": 0,
-                "endTime": 4
+                "startTime": 0.0,
+                "endTime": 2.624
               }
             ]
           },
@@ -72,8 +72,8 @@
             "segments": [
               {
                 "text": "แรงมือถูกส่งไปดันลูกสูบเล็กในปั๊มดิสเบรก",
-                "startTime": 4,
-                "endTime": 8.5
+                "startTime": 4.0,
+                "endTime": 6.728
               }
             ]
           },
@@ -128,7 +128,7 @@
               {
                 "text": "ลูกสูบดันน้ำมันเบรกวิ่งลงสายเบรก",
                 "startTime": 8.5,
-                "endTime": 12.5
+                "endTime": 10.859
               }
             ]
           },
@@ -175,7 +175,7 @@
               {
                 "text": "น้ำมันไม่อัดตัว แรงจึงส่งถึงคาลิปเปอร์ไวมาก",
                 "startTime": 12.5,
-                "endTime": 17
+                "endTime": 15.342
               }
             ]
           },
@@ -221,8 +221,8 @@
             "segments": [
               {
                 "text": "ยิ่งบีบแรง แรงดันยิ่งสูงตาม",
-                "startTime": 17,
-                "endTime": 20.5
+                "startTime": 17.0,
+                "endTime": 19.409
               }
             ]
           },
@@ -277,7 +277,7 @@
               {
                 "text": "แรงดันน้ำมันดันผ้าเบรกสองข้างเข้าหาจานดิส",
                 "startTime": 20.5,
-                "endTime": 25
+                "endTime": 23.342
               }
             ]
           },
@@ -323,8 +323,8 @@
             "segments": [
               {
                 "text": "ผ้าเบรกบีบจานที่หมุนอยู่ ล้อจึงชะลอทันที",
-                "startTime": 25,
-                "endTime": 29.5
+                "startTime": 25.0,
+                "endTime": 27.728
               }
             ]
           },
@@ -365,18 +365,18 @@
   ],
   "captions": {
     "position": "bottom",
-    "fontSize": 44,
+    "fontSize": 2.2,
     "fontFamily": "IBM Plex Sans Thai",
     "color": "#ffffff",
     "backgroundColor": "#0b0e14cc",
     "padding": [
-      16,
-      30,
-      16,
-      30
+      0.8,
+      1.5,
+      0.8,
+      1.5
     ],
     "lineHeight": 1.45,
-    "maxWidth": 1400,
+    "maxWidth": 70,
     "animation": {
       "type": "fade",
       "duration": 0.28

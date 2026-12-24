@@ -26,6 +26,7 @@ const clockEl = $<HTMLSpanElement>("clock");
 const ttsToggle = $<HTMLInputElement>("ttsToggle");
 const statusEl = $<HTMLParagraphElement>("status");
 const exportBtn = $<HTMLButtonElement>("exportBtn");
+const srtBtn = $<HTMLButtonElement>("srtBtn");
 const exampleBtn = $<HTMLButtonElement>("exampleBtn");
 const pumpBtn = $<HTMLButtonElement>("pumpBtn");
 const brakeBtn = $<HTMLButtonElement>("brakeBtn");
@@ -54,6 +55,62 @@ let exportAbort = false;
 let activeStage = Number.NaN;
 let activeShotId = "";
 let activeSegKey = "";
+
+/* เสียงพากย์จากไฟล์ (Edge TTS) — ถ้าไม่มีไฟล์ ระบบเดิมใช้เสียงเบราว์เซอร์ต่อ */
+type VoiceShot = { file: string; duration: number; start?: number; end?: number };
+type VoiceManifest = { clip?: string; voice?: string; shots: Record<string, VoiceShot> };
+let voiceManifest: VoiceManifest | null = null;
+const voiceEl = new Audio();
+voiceEl.preload = "auto";
+
+async function loadVoiceManifest(id: string) {
+  voiceManifest = null;
+  voiceEl.pause();
+  voiceEl.removeAttribute("src");
+  delete voiceEl.dataset.shot;
+  try {
+    const res = await fetch(`/voice/${encodeURIComponent(id)}/manifest.json`, { cache: "no-store" });
+    if (!res.ok) return;
+    const data = (await res.json()) as VoiceManifest;
+    if (clip?.id === id && data?.shots) voiceManifest = data;
+  } catch {
+    // ไม่มีไฟล์เสียง = ใช้เสียงเบราว์เซอร์ตามเดิม
+  }
+}
+
+/** จูงเสียงพากย์ของช็อตให้ตรงเวลาคลิปทุกเฟรม (เล่นต่อเมื่อกดเล่น หยุดเมื่อหยุด) */
+function syncVoice(shotId: string, offset: number) {
+  const entry = voiceManifest?.shots[shotId];
+  if (!entry || !playing || !ttsOn || exporting) {
+    if (!voiceEl.paused) voiceEl.pause();
+    return;
+  }
+  if (voiceEl.dataset.shot !== shotId) {
+    voiceEl.dataset.shot = shotId;
+    voiceEl.src = `/${entry.file}`;
+  }
+  if (voiceEl.paused) {
+    const from = offset;
+    voiceEl
+      .play()
+      .then(() => {
+        if (from > 0.3 && voiceEl.dataset.shot === shotId) {
+          try {
+            voiceEl.currentTime = Math.min(from, entry.duration);
+          } catch {
+            // ไฟล์เสียงยังโหลดไม่จบ ปล่อยให้เล่นจากต้นช็อต
+          }
+        }
+      })
+      .catch(() => {});
+  } else if (Math.abs(voiceEl.currentTime - offset) > 0.4) {
+    try {
+      voiceEl.currentTime = Math.max(0, Math.min(offset, entry.duration));
+    } catch {
+      // ยัง seek ไม่ได้ในตอนนี้
+    }
+  }
+}
 
 interface ShotRef {
   shot: Shot;
@@ -274,6 +331,8 @@ function hushSpeech() {
   } catch {
     // บางเบราว์เซอร์ไม่มี speechSynthesis
   }
+  if (!voiceEl.paused) voiceEl.pause();
+  delete voiceEl.dataset.shot;
 }
 
 /* ---------- คำบรรยาย ---------- */
@@ -303,7 +362,7 @@ function styleCaptions() {
   const l = captionLayout;
   const frame = captionFrame();
   const [pt, pr, pb, pl] = l.padding ?? [16, 30, 16, 30];
-  captionEl.style.fontSize = `${Math.max(13, l.fontSize * k)}px`;
+  captionEl.style.fontSize = `${Math.max(1, l.fontSize * k)}px`;
   captionEl.style.lineHeight = String(l.lineHeight ?? 1.45);
   captionEl.style.color = l.color || "#ffffff";
   captionEl.style.background = l.backgroundColor || "transparent";
@@ -355,8 +414,10 @@ function applyTime(t: number, opts: { reveal?: boolean } = {}) {
     if (key !== activeSegKey) {
       activeSegKey = key;
       showCaption(seg?.text ?? "");
-      if (playing && seg?.text) speak(seg.text, seg.endTime - seg.startTime);
+      const hasFile = Boolean(voiceManifest?.shots[ref.shot.id]);
+      if (playing && seg?.text && !hasFile) speak(seg.text, seg.endTime - seg.startTime);
     }
+    syncVoice(ref.shot.id, time - ref.shot.startTime);
     if (ref.shot.id !== activeShotId) {
       activeShotId = ref.shot.id;
       markShotButton();
@@ -515,6 +576,11 @@ function applyClip(next: Clip | null) {
   activeStage = Number.NaN;
   time = 0;
   duration = next?.duration ?? 0;
+  if (next?.id) void loadVoiceManifest(next.id);
+  else {
+    voiceManifest = null;
+    voiceEl.pause();
+  }
   resetDirector();
   if (next) {
     const shotCount = allShots().length;
@@ -524,9 +590,11 @@ function applyClip(next: Clip | null) {
     showCaption("");
     styleCaptions();
     updateClock();
+    srtBtn.disabled = !allShots().some((r) => (r.shot.narration?.segments ?? []).some((s) => String(s.text ?? "").trim()));
   } else {
     const empty = !blueprint;
     updateClock();
+    srtBtn.disabled = true;
     if (empty) titleEl.textContent = "ยังไม่มีคลิป";
   }
   renderShots();
@@ -649,7 +717,7 @@ function drawCaptionOnCanvas(ctx: CanvasRenderingContext2D, text: string, W: num
   const l = captionLayout ?? DEFAULT_CAPTIONS;
   const resW = clip?.resolution?.[0] ?? 1920;
   const k = W / resW;
-  const size = Math.max(14, l.fontSize * k);
+  const size = Math.max(1, l.fontSize * k);
   const frame = captionFrame();
   const centerX = W * frame.center;
   const maxBox = W * frame.maxFrac;
@@ -762,13 +830,99 @@ function primeEngineForExport() {
  * อัดเฟรมแบบกำหนดเวลาเองทีละเฟรม (WebCodecs) — ไม่ขึ้นกับความเร็วเครื่อง
  * เฟรมทุกเฟรมอยู่ที่ i/fps เป๊ะ ภาพนิ่งไม่กระตุก และได้บิตเรตสูงกว่า MediaRecorder
  */
+/**
+ * ประกอบเสียงพากย์ทุกช็อต (จาก public/voice) เป็น PCM ยาวเท่าคลิป
+ * คืน null เมื่อคลิปนี้ยังไม่มีไฟล์เสียง = วิดีโอเหมือนเดิม
+ */
+async function buildVoicePcm(c: Clip): Promise<{ left: Float32Array; right: Float32Array; frames: number } | null> {
+  if (!voiceManifest) return null;
+  const SR = 48000;
+  const total = Math.ceil(c.duration * SR);
+  const left = new Float32Array(total);
+  const right = new Float32Array(total);
+  const ctx = new AudioContext({ sampleRate: SR });
+  let any = false;
+  try {
+    for (const entry of Object.values(voiceManifest.shots)) {
+      if (!entry?.file) continue;
+      try {
+        const res = await fetch(`/${entry.file}`);
+        if (!res.ok) continue;
+        const buf = await ctx.decodeAudioData(await res.arrayBuffer());
+        const start = Math.max(0, Math.round((entry.start ?? 0) * SR));
+        const window = entry.end !== undefined && entry.start !== undefined ? Math.round((entry.end - entry.start) * SR) : buf.length;
+        const n = Math.min(buf.length, window, total - start);
+        if (n <= 0) continue;
+        const L = buf.getChannelData(0);
+        const R = buf.numberOfChannels > 1 ? buf.getChannelData(1) : L;
+        for (let i = 0; i < n; i++) {
+          left[start + i] += L[i];
+          right[start + i] += R[i];
+        }
+        any = true;
+      } catch {
+        // ไฟล์เสียงอ่านไม่ได้ = ข้ามช็อตนั้น
+      }
+    }
+  } finally {
+    await ctx.close().catch(() => {});
+  }
+  return any ? { left, right, frames: total } : null;
+}
+
+/** ป้อน PCM เข้า AudioEncoder (Opus 20 มิลลิวินาทีต่อชิ้น) แล้วส่งเข้า muxer */
+async function encodeVoiceAudio(
+  pcm: { left: Float32Array; right: Float32Array; frames: number },
+  add: (chunk: EncodedAudioChunk, meta?: EncodedAudioMetadata) => void,
+) {
+  const SR = 48000;
+  const supported = await AudioEncoder.isConfigSupported({ codec: "opus", sampleRate: SR, numberOfChannels: 2, bitrate: 96_000 }).catch(() => null);
+  if (!supported?.supported) return false;
+  let failure: unknown = null;
+  const encoder = new AudioEncoder({
+    output: add,
+    error: (e) => {
+      failure = e;
+    },
+  });
+  encoder.configure({ codec: "opus", sampleRate: SR, numberOfChannels: 2, bitrate: 96_000 });
+  const CHUNK = 960;
+  for (let off = 0; off < pcm.frames && !failure; off += CHUNK) {
+    const n = Math.min(CHUNK, pcm.frames - off);
+    const data = new Float32Array(n * 2);
+    data.set(pcm.left.subarray(off, off + n), 0);
+    data.set(pcm.right.subarray(off, off + n), n);
+    const frame = new AudioData({
+      format: "f32-planar",
+      sampleRate: SR,
+      numberOfFrames: n,
+      numberOfChannels: 2,
+      timestamp: Math.round((off * 1e6) / SR),
+      data,
+    });
+    encoder.encode(frame);
+    frame.close();
+    if (encoder.encodeQueueSize > 48) await new Promise((r) => setTimeout(r, 0));
+  }
+  await encoder.flush();
+  encoder.close();
+  if (failure) throw failure;
+  return true;
+}
+
 async function encodeFrames(enc: EncoderChoice, comp: HTMLCanvasElement, ctx: CanvasRenderingContext2D, W: number, H: number, fps: number): Promise<Blob | null> {
   const c = clip;
   const eng = engine;
   if (!c || !eng) return null;
   const kbps = Math.max(2000, Math.min(20000, c.renderPipeline?.outputFormat?.bitrate ?? 8000));
   const target = new ArrayBufferTarget();
-  const muxer = new Muxer({ target, video: { codec: enc.muxer, width: W, height: H, frameRate: fps } });
+  recordText.textContent = "กำลังเตรียมเสียงพากย์…";
+  const pcm = await buildVoicePcm(c);
+  const muxer = new Muxer({
+    target,
+    video: { codec: enc.muxer, width: W, height: H, frameRate: fps },
+    ...(pcm ? { audio: { codec: "A_OPUS" as const, numberOfChannels: 2, sampleRate: 48000 } } : {}),
+  });
   let failure: unknown = null;
   const encoder = new VideoEncoder({
     output: (chunk, meta) => muxer.addVideoChunk(chunk, meta),
@@ -815,6 +969,10 @@ async function encodeFrames(enc: EncoderChoice, comp: HTMLCanvasElement, ctx: Ca
   await encoder.flush();
   encoder.close();
   if (failure) throw failure;
+  if (pcm) {
+    recordText.textContent = "กำลังฝังเสียงพากย์ลงวิดีโอ…";
+    await encodeVoiceAudio(pcm, (chunk, meta) => muxer.addAudioChunk(chunk, meta));
+  }
   muxer.finalize();
   return new Blob([target.buffer], { type: "video/webm" });
 }
@@ -827,6 +985,26 @@ async function recordRealtime(comp: HTMLCanvasElement, ctx: CanvasRenderingConte
   eng.freeze(false);
   primeEngineForExport();
   const stream = comp.captureStream(fps);
+  // ฝังเสียงพากย์แบบเรียลไทม์: เปิดเสียงพร้อมกันตั้งแต่เริ่มอัด
+  const voicePcm = await buildVoicePcm(c);
+  let audioCtx: AudioContext | null = null;
+  let voiceSource: AudioBufferSourceNode | null = null;
+  if (voicePcm) {
+    try {
+      audioCtx = new AudioContext({ sampleRate: 48000 });
+      const buf = audioCtx.createBuffer(2, voicePcm.frames, 48000);
+      buf.copyToChannel(voicePcm.left, 0);
+      buf.copyToChannel(voicePcm.right, 1);
+      voiceSource = audioCtx.createBufferSource();
+      voiceSource.buffer = buf;
+      const dest = audioCtx.createMediaStreamDestination();
+      voiceSource.connect(dest);
+      dest.stream.getAudioTracks().forEach((tr) => stream.addTrack(tr));
+    } catch {
+      audioCtx = null;
+      voiceSource = null;
+    }
+  }
   const mime = pickMime();
   const recorder = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: 7_000_000 } : { videoBitsPerSecond: 7_000_000 });
   const chunks: Blob[] = [];
@@ -840,6 +1018,11 @@ async function recordRealtime(comp: HTMLCanvasElement, ctx: CanvasRenderingConte
   setStatus("กำลังบันทึกวิดีโอแบบเรียลไทม์ ห้ามสลับแท็บจนกว่าจะเสร็จ");
   applyTime(0);
   drawComposite(ctx, W, H, 0);
+  try {
+    voiceSource?.start();
+  } catch {
+    // เริ่มเสียงไม่ได้ = อัดภาพอย่างเดียว
+  }
   recorder.start(250);
   const started = performance.now();
 
@@ -866,6 +1049,7 @@ async function recordRealtime(comp: HTMLCanvasElement, ctx: CanvasRenderingConte
   if (!exportAbort) await new Promise((r) => setTimeout(r, 140));
   recorder.stop();
   await stopped;
+  await audioCtx?.close().catch(() => {});
   if (exportAbort) return null;
   return new Blob(chunks, { type: mime || "video/webm" });
 }
@@ -990,6 +1174,39 @@ ttsToggle.addEventListener("change", () => {
   ttsOn = ttsToggle.checked;
   if (!ttsOn) hushSpeech();
 });
+
+/** ส่งออกคำบรรยายเป็นไฟล์ SRT ตามเวลาจริงของคลิป (ใช้อัปโหลด YouTube/TikTok ได้) */
+function downloadSrt() {
+  if (!clip) return;
+  const stamp = (t: number) => {
+    const ms = Math.max(0, Math.round(t * 1000));
+    const h = Math.floor(ms / 3600000);
+    const m = Math.floor((ms % 3600000) / 60000);
+    const s = Math.floor((ms % 60000) / 1000);
+    const frac = ms % 1000;
+    const pad = (n: number, w = 2) => String(n).padStart(w, "0");
+    return `${pad(h)}:${pad(m)}:${pad(s)},${pad(frac, 3)}`;
+  };
+  const blocks: string[] = [];
+  let idx = 1;
+  for (const r of allShots()) {
+    for (const seg of r.shot.narration?.segments ?? []) {
+      if (!String(seg.text ?? "").trim()) continue;
+      blocks.push(`${idx++}\n${stamp(seg.startTime)} --> ${stamp(seg.endTime)}\n${seg.text}\n`);
+    }
+  }
+  if (!blocks.length) return;
+  const blob = new Blob([blocks.join("\n")], { type: "text/plain;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `${(clip.id || "clip").replace(/[^\w.-]+/g, "_")}.srt`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+  setStatus("ดาวน์โหลด SRT แล้ว");
+}
+
+srtBtn.addEventListener("click", downloadSrt);
 
 exportBtn.addEventListener("click", () => void exportVideo());
 cancelExportBtn.addEventListener("click", () => {

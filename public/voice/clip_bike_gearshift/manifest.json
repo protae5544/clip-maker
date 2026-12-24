@@ -1,0 +1,60 @@
+{
+  "clip": "clip_bike_gearshift",
+  "voice": "th-TH-NiwatNeural",
+  "shots": {
+    "shot_1": {
+      "file": "voice/clip_bike_gearshift/shot_1.mp3",
+      "duration": 2.424,
+      "start": 0,
+      "end": 3
+    },
+    "shot_2": {
+      "file": "voice/clip_bike_gearshift/shot_2.mp3",
+      "duration": 3.264,
+      "start": 3,
+      "end": 7
+    },
+    "shot_3": {
+      "file": "voice/clip_bike_gearshift/shot_3.mp3",
+      "duration": 4.056,
+      "start": 7,
+      "end": 12
+    },
+    "shot_4": {
+      "file": "voice/clip_bike_gearshift/shot_4.mp3",
+      "duration": 3.576,
+      "start": 12,
+      "end": 16
+    },
+    "shot_5": {
+      "file": "voice/clip_bike_gearshift/shot_5.mp3",
+      "duration": 3.6,
+      "start": 16,
+      "end": 21
+    },
+    "shot_6": {
+      "file": "voice/clip_bike_gearshift/shot_6.mp3",
+      "duration": 2.904,
+      "start": 21,
+      "end": 25
+    },
+    "shot_7": {
+      "file": "voice/clip_bike_gearshift/shot_7.mp3",
+      "duration": 3.72,
+      "start": 25,
+      "end": 29.5
+    },
+    "shot_8": {
+      "file": "voice/clip_bike_gearshift/shot_8.mp3",
+      "duration": 2.64,
+      "start": 29.5,
+      "end": 33
+    },
+    "shot_9": {
+      "file": "voice/clip_bike_gearshift/shot_9.mp3",
+      "duration": 2.928,
+      "start": 33,
+      "end": 37
+    }
+  }
+}

@@ -25,13 +25,13 @@
             "segments": [
               {
                 "text": "เริ่มจากมอเตอร์หมุนเฟือง มอเตอร์ขับเฟืองเล็ก 14",
-                "startTime": 0,
-                "endTime": 4.533333333333333
+                "startTime": 0.0,
+                "endTime": 3.518
               },
               {
                 "text": "ฟันด้วยรอบสูง",
-                "startTime": 4.533333333333333,
-                "endTime": 6
+                "startTime": 3.518,
+                "endTime": 4.656
               }
             ]
           },
@@ -74,18 +74,18 @@
   ],
   "captions": {
     "position": "bottom",
-    "fontSize": 44,
+    "fontSize": 2.2,
     "fontFamily": "IBM Plex Sans Thai",
     "color": "#ffffff",
     "backgroundColor": "#0b0e14cc",
     "padding": [
-      16,
-      30,
-      16,
-      30
+      0.8,
+      1.5,
+      0.8,
+      1.5
     ],
     "lineHeight": 1.45,
-    "maxWidth": 1400,
+    "maxWidth": 70,
     "animation": {
       "type": "fade",
       "duration": 0.28

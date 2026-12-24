@@ -60,13 +60,13 @@ export const CLIP_LOOKS: Record<"ink" | "blueprint" | "solid", ClipLook> = {
 
 export const DEFAULT_CAPTIONS: CaptionLayout = {
   position: "bottom",
-  fontSize: 44,
+  fontSize: 2.2, // คำบรรยายเล็กลง 20 เท่าจาก 44 (คำสั่งเจ้าของ)
   fontFamily: "IBM Plex Sans Thai",
   color: "#ffffff",
   backgroundColor: "#0b0e14cc",
-  padding: [16, 30, 16, 30],
+  padding: [0.8, 1.5, 0.8, 1.5],
   lineHeight: 1.45,
-  maxWidth: 1400,
+  maxWidth: 70,
   animation: { type: "fade", duration: 0.28 },
 };
 

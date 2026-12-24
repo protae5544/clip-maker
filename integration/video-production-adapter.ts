@@ -92,13 +92,13 @@ export function videoProductionToClip(schema: VideoProductionSchema): Clip {
     scenes,
     captions: {
       position: "bottom",
-      fontSize: 44,
+      fontSize: 2.2,
       fontFamily: "IBM Plex Sans Thai",
       color: "#FFFFFF",
       backgroundColor: "#0b0e14cc",
-      padding: [16, 30, 16, 30],
+      padding: [0.8, 1.5, 0.8, 1.5],
       lineHeight: 1.45,
-      maxWidth: 1400,
+      maxWidth: 70,
       animation: { type: "fade", duration: 0.28 }
     },
     motion,

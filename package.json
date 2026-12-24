@@ -9,7 +9,8 @@
     "build:renderer": "vite build --config vite.renderer.config.ts",
     "preview": "vite preview",
     "test:three-axis": "bun run test-three-axis.ts",
-    "examples:build": "bun scripts/build-examples.mjs"
+    "examples:build": "bun scripts/build-examples.mjs",
+    "voice": "python3 scripts/tts.py"
   },
   "dependencies": {
     "@fontsource/ibm-plex-mono": "^5.3.2",

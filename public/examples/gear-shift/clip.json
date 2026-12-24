@@ -25,8 +25,8 @@
             "segments": [
               {
                 "text": "กดชิปเตอร์ที่แฮนด์",
-                "startTime": 0,
-                "endTime": 3
+                "startTime": 0.0,
+                "endTime": 2.424
               }
             ]
           },
@@ -74,8 +74,8 @@
             "segments": [
               {
                 "text": "สายในถูกดึงตึงทันที วิ่งไปตามเฟรม",
-                "startTime": 3,
-                "endTime": 7
+                "startTime": 3.0,
+                "endTime": 6.264
               }
             ]
           },
@@ -123,8 +123,8 @@
             "segments": [
               {
                 "text": "มันไม่ได้ดันโซ่โดยตรง แต่ไปดึงแขนตีนผีที่ด้านหลัง",
-                "startTime": 7,
-                "endTime": 12
+                "startTime": 7.0,
+                "endTime": 11.056
               }
             ]
           },
@@ -180,8 +180,8 @@
             "segments": [
               {
                 "text": "แขนตีนผีขยับเข้าด้านใน พาโซ่ไปด้านข้าง",
-                "startTime": 12,
-                "endTime": 16
+                "startTime": 12.0,
+                "endTime": 15.576
               }
             ]
           },
@@ -229,8 +229,8 @@
             "segments": [
               {
                 "text": "โซ่ที่กำลังหมุน ปีนขึ้นเฟืองที่ใหญ่ขึ้นทีละฟัน",
-                "startTime": 16,
-                "endTime": 21
+                "startTime": 16.0,
+                "endTime": 19.6
               }
             ]
           },
@@ -278,8 +278,8 @@
             "segments": [
               {
                 "text": "ต้องปั่นอยู่ โซ่ถึงจะย้ายและเกาะสนิท",
-                "startTime": 21,
-                "endTime": 25
+                "startTime": 21.0,
+                "endTime": 23.904
               }
             ]
           },
@@ -335,8 +335,8 @@
             "segments": [
               {
                 "text": "เฟืองหลังใหญ่ขึ้น แรงที่ขาต้องออกน้อยลง",
-                "startTime": 25,
-                "endTime": 29.5
+                "startTime": 25.0,
+                "endTime": 28.72
               }
             ]
           },
@@ -385,7 +385,7 @@
               {
                 "text": "ปั่นเบาขึ้น แต่รอบขาเร็วขึ้น",
                 "startTime": 29.5,
-                "endTime": 33
+                "endTime": 32.14
               }
             ]
           },
@@ -433,8 +433,8 @@
             "segments": [
               {
                 "text": "นี่คือเหตุผลที่ขึ้นเนินต้องลดเกียร์",
-                "startTime": 33,
-                "endTime": 37
+                "startTime": 33.0,
+                "endTime": 35.928
               }
             ]
           },
@@ -477,18 +477,18 @@
   ],
   "captions": {
     "position": "bottom",
-    "fontSize": 44,
+    "fontSize": 2.2,
     "fontFamily": "IBM Plex Sans Thai",
     "color": "#ffffff",
     "backgroundColor": "#0b0e14cc",
     "padding": [
-      16,
-      30,
-      16,
-      30
+      0.8,
+      1.5,
+      0.8,
+      1.5
     ],
     "lineHeight": 1.45,
-    "maxWidth": 1400,
+    "maxWidth": 70,
     "animation": {
       "type": "fade",
       "duration": 0.28

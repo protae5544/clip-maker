@@ -1,0 +1,60 @@
+{
+  "clip": "pump-direct-drive-cutaway-video",
+  "voice": "th-TH-NiwatNeural",
+  "shots": {
+    "s01-intro-shot": {
+      "file": "voice/pump-direct-drive-cutaway-video/s01-intro-shot.mp3",
+      "duration": 4.68,
+      "start": 0,
+      "end": 5
+    },
+    "s02-system-overview-shot": {
+      "file": "voice/pump-direct-drive-cutaway-video/s02-system-overview-shot.mp3",
+      "duration": 8.016,
+      "start": 5,
+      "end": 15
+    },
+    "s03-motor-transmission-shot": {
+      "file": "voice/pump-direct-drive-cutaway-video/s03-motor-transmission-shot.mp3",
+      "duration": 9.912,
+      "start": 15,
+      "end": 27
+    },
+    "s04-suction-eye-shot": {
+      "file": "voice/pump-direct-drive-cutaway-video/s04-suction-eye-shot.mp3",
+      "duration": 11.52,
+      "start": 27,
+      "end": 41
+    },
+    "s05-centrifugal-action-shot": {
+      "file": "voice/pump-direct-drive-cutaway-video/s05-centrifugal-action-shot.mp3",
+      "duration": 12.984,
+      "start": 41,
+      "end": 57
+    },
+    "s06-high-pressure-discharge-shot": {
+      "file": "voice/pump-direct-drive-cutaway-video/s06-high-pressure-discharge-shot.mp3",
+      "duration": 9.552,
+      "start": 57,
+      "end": 69
+    },
+    "s07-energy-conversion-shot": {
+      "file": "voice/pump-direct-drive-cutaway-video/s07-energy-conversion-shot.mp3",
+      "duration": 9.0,
+      "start": 69,
+      "end": 78
+    },
+    "s08-safety-summary-shot": {
+      "file": "voice/pump-direct-drive-cutaway-video/s08-safety-summary-shot.mp3",
+      "duration": 6.144,
+      "start": 78,
+      "end": 85
+    },
+    "s09-outro-shot": {
+      "file": "voice/pump-direct-drive-cutaway-video/s09-outro-shot.mp3",
+      "duration": 4.656,
+      "start": 85,
+      "end": 90
+    }
+  }
+}

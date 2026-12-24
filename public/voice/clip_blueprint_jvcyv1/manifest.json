@@ -1,0 +1,12 @@
+{
+  "clip": "clip_blueprint_jvcyv1",
+  "voice": "th-TH-NiwatNeural",
+  "shots": {
+    "shot_1": {
+      "file": "voice/clip_blueprint_jvcyv1/shot_1.mp3",
+      "duration": 4.656,
+      "start": 0,
+      "end": 6
+    }
+  }
+}

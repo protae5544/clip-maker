@@ -1,0 +1,48 @@
+{
+  "clip": "clip_moto_brake_hydraulic",
+  "voice": "th-TH-NiwatNeural",
+  "shots": {
+    "shot_1": {
+      "file": "voice/clip_moto_brake_hydraulic/shot_1.mp3",
+      "duration": 3.24,
+      "start": 0,
+      "end": 4
+    },
+    "shot_2": {
+      "file": "voice/clip_moto_brake_hydraulic/shot_2.mp3",
+      "duration": 3.504,
+      "start": 4,
+      "end": 8.5
+    },
+    "shot_3": {
+      "file": "voice/clip_moto_brake_hydraulic/shot_3.mp3",
+      "duration": 3.072,
+      "start": 8.5,
+      "end": 12.5
+    },
+    "shot_4": {
+      "file": "voice/clip_moto_brake_hydraulic/shot_4.mp3",
+      "duration": 3.576,
+      "start": 12.5,
+      "end": 17
+    },
+    "shot_5": {
+      "file": "voice/clip_moto_brake_hydraulic/shot_5.mp3",
+      "duration": 2.904,
+      "start": 17,
+      "end": 20.5
+    },
+    "shot_6": {
+      "file": "voice/clip_moto_brake_hydraulic/shot_6.mp3",
+      "duration": 3.576,
+      "start": 20.5,
+      "end": 25
+    },
+    "shot_7": {
+      "file": "voice/clip_moto_brake_hydraulic/shot_7.mp3",
+      "duration": 3.504,
+      "start": 25,
+      "end": 29.5
+    }
+  }
+}
