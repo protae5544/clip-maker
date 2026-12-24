@@ -64,7 +64,7 @@ export function BriefPanel(p: Props) {
           <textarea
             id="brief" value={p.brief} onChange={(e) => p.onBrief(e.target.value)} rows={5}
             onKeyDown={(e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && !p.busy) p.onDraw(); }}
-            placeholder="เช่น หม้อไอน้ำที่ต้มน้ำด้วยหัวเผาแก๊ส ผ่าถังให้เห็นระดับน้ำ ไอน้ำออกท่อด้านบนไปหมุนกังหัน แล้วควบแน่นกลับเข้าถัง"
+            placeholder="เลือกตัวอย่างหรือวัตถุในคลังก่อน แล้วอธิบายเพิ่ม เช่น เบรกมอเตอร์ไซค์: ก้านเบรก สายน้ำมัน คาลิปเปอร์ จานดิส (สร้างได้เฉพาะของที่มี นอกนั้นระบบจดลง wishlist ให้)"
             className={cn(fieldClass, "resize-y leading-relaxed")}
           />
         </Row>

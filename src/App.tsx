@@ -204,8 +204,14 @@ export default function App() {
   const draw = async () => {
     setError("");
     const text = brief.trim();
-    if (!text) {
-      setError("พิมพ์บรีฟก่อน บอกแค่ชื่อระบบกับสิ่งที่อยากให้เห็นก็พอ");
+    if (text.length < 20) {
+      try {
+        const raw = localStorage.getItem("creative-wishlist");
+        const list = raw ? (JSON.parse(raw) as string[]) : [];
+        if (text) list.push(text);
+        localStorage.setItem("creative-wishlist", JSON.stringify([...new Set(list)].slice(-50)));
+      } catch { /* จดไม่ได้ก็แค่กันบรีฟสั้น */ }
+      setError(text ? "บรีฟสั้นไปเลยจดไว้ใน wishlist ก่อน เลือกตัวอย่างหรือวัตถุในคลังแล้วอธิบายเพิ่มอีกนิด (อย่างน้อย 20 ตัวอักษร) แล้วกดวาดอีกครั้ง" : "พิมพ์บรีฟก่อนอย่างน้อย 20 ตัวอักษร หรือกดเลือกตัวอย่างด้านล่างแล้วแก้ชื่อระบบเอา");
       document.getElementById("brief")?.focus();
       return;
     }

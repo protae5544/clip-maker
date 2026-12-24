@@ -1,0 +1,454 @@
+{
+  "id": "clip_moto_brake_hydraulic",
+  "title": "เบรกมอเตอร์ไซค์: จากก้านเบรกถึงจานดิส",
+  "description": "ก้านเบรก ปั๊มดิสเบรก สายน้ำมัน คาลิปเปอร์ และจานดิส · 3 ฉาก 7 ช็อต",
+  "fps": 30,
+  "duration": 29.5,
+  "resolution": [
+    1080,
+    1920
+  ],
+  "scenes": [
+    {
+      "id": "scene_1",
+      "name": "มือบีบก้านเบรก",
+      "startTime": 0,
+      "endTime": 8.5,
+      "shots": [
+        {
+          "id": "shot_1",
+          "sceneId": "scene_1",
+          "startTime": 0,
+          "endTime": 4,
+          "narration": {
+            "text": "บีบก้านเบรกที่แฮนด์ด้วยนิ้วทั้งสี่",
+            "segments": [
+              {
+                "text": "บีบก้านเบรกที่แฮนด์ด้วยนิ้วทั้งสี่",
+                "startTime": 0,
+                "endTime": 4
+              }
+            ]
+          },
+          "camera": {
+            "type": "tracking",
+            "ease": "smooth",
+            "orbit": {
+              "from": {
+                "yaw": 0,
+                "pitch": 0.9
+              },
+              "to": {
+                "yaw": 3,
+                "pitch": 1.5
+              },
+              "ease": "smooth"
+            }
+          },
+          "canvas": {
+            "type": "blueprint",
+            "blueprintId": "clip_moto_brake_hydraulic",
+            "frames": [
+              {
+                "frame": 0,
+                "timestamp": 0,
+                "stage": 0
+              },
+              {
+                "frame": 120,
+                "timestamp": 4,
+                "stage": 0
+              }
+            ]
+          }
+        },
+        {
+          "id": "shot_2",
+          "sceneId": "scene_1",
+          "startTime": 4,
+          "endTime": 8.5,
+          "narration": {
+            "text": "แรงมือถูกส่งไปดันลูกสูบเล็กในปั๊มดิสเบรก",
+            "segments": [
+              {
+                "text": "แรงมือถูกส่งไปดันลูกสูบเล็กในปั๊มดิสเบรก",
+                "startTime": 4,
+                "endTime": 8.5
+              }
+            ]
+          },
+          "camera": {
+            "type": "tracking",
+            "ease": "smooth",
+            "orbit": {
+              "from": {
+                "yaw": 3,
+                "pitch": 1.5
+              },
+              "to": {
+                "yaw": 4.5,
+                "pitch": 1.5
+              },
+              "ease": "smooth"
+            }
+          },
+          "canvas": {
+            "type": "blueprint",
+            "blueprintId": "clip_moto_brake_hydraulic",
+            "frames": [
+              {
+                "frame": 120,
+                "timestamp": 4,
+                "stage": 0
+              },
+              {
+                "frame": 255,
+                "timestamp": 8.5,
+                "stage": 0
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "scene_2",
+      "name": "น้ำมันเบรกวิ่งในสาย",
+      "startTime": 8.5,
+      "endTime": 20.5,
+      "shots": [
+        {
+          "id": "shot_3",
+          "sceneId": "scene_2",
+          "startTime": 8.5,
+          "endTime": 12.5,
+          "narration": {
+            "text": "ลูกสูบดันน้ำมันเบรกวิ่งลงสายเบรก",
+            "segments": [
+              {
+                "text": "ลูกสูบดันน้ำมันเบรกวิ่งลงสายเบรก",
+                "startTime": 8.5,
+                "endTime": 12.5
+              }
+            ]
+          },
+          "camera": {
+            "type": "tracking",
+            "ease": "smooth",
+            "orbit": {
+              "from": {
+                "yaw": 4.5,
+                "pitch": 1.5
+              },
+              "to": {
+                "yaw": 3.5,
+                "pitch": 1
+              },
+              "ease": "smooth"
+            }
+          },
+          "canvas": {
+            "type": "blueprint",
+            "blueprintId": "clip_moto_brake_hydraulic",
+            "frames": [
+              {
+                "frame": 255,
+                "timestamp": 8.5,
+                "stage": 1
+              },
+              {
+                "frame": 375,
+                "timestamp": 12.5,
+                "stage": 1
+              }
+            ]
+          }
+        },
+        {
+          "id": "shot_4",
+          "sceneId": "scene_2",
+          "startTime": 12.5,
+          "endTime": 17,
+          "narration": {
+            "text": "น้ำมันไม่อัดตัว แรงจึงส่งถึงคาลิปเปอร์ไวมาก",
+            "segments": [
+              {
+                "text": "น้ำมันไม่อัดตัว แรงจึงส่งถึงคาลิปเปอร์ไวมาก",
+                "startTime": 12.5,
+                "endTime": 17
+              }
+            ]
+          },
+          "camera": {
+            "type": "tracking",
+            "ease": "smooth",
+            "orbit": {
+              "from": {
+                "yaw": 3.5,
+                "pitch": 1
+              },
+              "to": {
+                "yaw": 0.3,
+                "pitch": 0
+              },
+              "ease": "smooth"
+            }
+          },
+          "canvas": {
+            "type": "blueprint",
+            "blueprintId": "clip_moto_brake_hydraulic",
+            "frames": [
+              {
+                "frame": 375,
+                "timestamp": 12.5,
+                "stage": 1
+              },
+              {
+                "frame": 510,
+                "timestamp": 17,
+                "stage": 1
+              }
+            ]
+          }
+        },
+        {
+          "id": "shot_5",
+          "sceneId": "scene_2",
+          "startTime": 17,
+          "endTime": 20.5,
+          "narration": {
+            "text": "ยิ่งบีบแรง แรงดันยิ่งสูงตาม",
+            "segments": [
+              {
+                "text": "ยิ่งบีบแรง แรงดันยิ่งสูงตาม",
+                "startTime": 17,
+                "endTime": 20.5
+              }
+            ]
+          },
+          "camera": {
+            "type": "tracking",
+            "ease": "smooth",
+            "orbit": {
+              "from": {
+                "yaw": 0.3,
+                "pitch": 0
+              },
+              "to": {
+                "yaw": -2.4,
+                "pitch": -0.8
+              },
+              "ease": "smooth"
+            }
+          },
+          "canvas": {
+            "type": "blueprint",
+            "blueprintId": "clip_moto_brake_hydraulic",
+            "frames": [
+              {
+                "frame": 510,
+                "timestamp": 17,
+                "stage": 1
+              },
+              {
+                "frame": 615,
+                "timestamp": 20.5,
+                "stage": 1
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "scene_3",
+      "name": "คาลิปเปอร์บีบจานดิส",
+      "startTime": 20.5,
+      "endTime": 29.5,
+      "shots": [
+        {
+          "id": "shot_6",
+          "sceneId": "scene_3",
+          "startTime": 20.5,
+          "endTime": 25,
+          "narration": {
+            "text": "แรงดันน้ำมันดันผ้าเบรกสองข้างเข้าหาจานดิส",
+            "segments": [
+              {
+                "text": "แรงดันน้ำมันดันผ้าเบรกสองข้างเข้าหาจานดิส",
+                "startTime": 20.5,
+                "endTime": 25
+              }
+            ]
+          },
+          "camera": {
+            "type": "tracking",
+            "ease": "smooth",
+            "orbit": {
+              "from": {
+                "yaw": -2.4,
+                "pitch": -0.8
+              },
+              "to": {
+                "yaw": -4.4,
+                "pitch": -1.5
+              },
+              "ease": "smooth"
+            }
+          },
+          "canvas": {
+            "type": "blueprint",
+            "blueprintId": "clip_moto_brake_hydraulic",
+            "frames": [
+              {
+                "frame": 615,
+                "timestamp": 20.5,
+                "stage": 2
+              },
+              {
+                "frame": 750,
+                "timestamp": 25,
+                "stage": 2
+              }
+            ]
+          }
+        },
+        {
+          "id": "shot_7",
+          "sceneId": "scene_3",
+          "startTime": 25,
+          "endTime": 29.5,
+          "narration": {
+            "text": "ผ้าเบรกบีบจานที่หมุนอยู่ ล้อจึงชะลอทันที",
+            "segments": [
+              {
+                "text": "ผ้าเบรกบีบจานที่หมุนอยู่ ล้อจึงชะลอทันที",
+                "startTime": 25,
+                "endTime": 29.5
+              }
+            ]
+          },
+          "camera": {
+            "type": "tracking",
+            "ease": "smooth",
+            "orbit": {
+              "from": {
+                "yaw": -4.4,
+                "pitch": -1.5
+              },
+              "to": {
+                "yaw": -3.7,
+                "pitch": -1.5
+              },
+              "ease": "smooth"
+            }
+          },
+          "canvas": {
+            "type": "blueprint",
+            "blueprintId": "clip_moto_brake_hydraulic",
+            "frames": [
+              {
+                "frame": 750,
+                "timestamp": 25,
+                "stage": 2
+              },
+              {
+                "frame": 885,
+                "timestamp": 29.5,
+                "stage": 2
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "captions": {
+    "position": "bottom",
+    "fontSize": 44,
+    "fontFamily": "IBM Plex Sans Thai",
+    "color": "#ffffff",
+    "backgroundColor": "#0b0e14cc",
+    "padding": [
+      16,
+      30,
+      16,
+      30
+    ],
+    "lineHeight": 1.45,
+    "maxWidth": 1400,
+    "animation": {
+      "type": "fade",
+      "duration": 0.28
+    }
+  },
+  "motion": {
+    "enabled": true,
+    "blend": 1.15,
+    "sway": 4.5,
+    "tilt": 1.6,
+    "breathe": 0.03,
+    "ease": "smooth"
+  },
+  "renderPipeline": {
+    "stages": [
+      {
+        "name": "render_blueprint",
+        "input": {
+          "type": "blueprint",
+          "source": "clip_moto_brake_hydraulic"
+        },
+        "output": {
+          "type": "frames",
+          "destination": "frames"
+        },
+        "parameters": {
+          "size": 1920,
+          "look": {
+            "mode": "line",
+            "paper": "ink",
+            "weight": 1,
+            "hatch": true,
+            "labels": true,
+            "xray": false,
+            "speed": 1
+          },
+          "motion": {
+            "enabled": true,
+            "blend": 1.15,
+            "sway": 4.5,
+            "tilt": 1.6,
+            "breathe": 0.03,
+            "ease": "smooth"
+          }
+        }
+      },
+      {
+        "name": "composite_clip",
+        "input": {
+          "type": "frames",
+          "source": "frames"
+        },
+        "output": {
+          "type": "video",
+          "destination": "clip_moto_brake_hydraulic.webm"
+        },
+        "parameters": {
+          "fps": 30,
+          "width": 1080,
+          "height": 1920,
+          "captions": true,
+          "codec": "vp9",
+          "bitrate": 8000
+        }
+      }
+    ],
+    "outputFormat": {
+      "container": "webm",
+      "videoCodec": "vp9",
+      "audioCodec": "opus",
+      "bitrate": 8000,
+      "frameRate": 30
+    }
+  }
+}

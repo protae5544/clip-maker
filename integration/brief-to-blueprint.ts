@@ -6,8 +6,10 @@
  */
 
 import type { ClipBrief, ReferenceImage, BlueprintFromBriefResult } from '../schemas/clip-brief-schema';
+import { splitAllowedAndWishlist, validateClipBrief } from '../schemas/clip-brief-schema';
 import type { RawBlueprint } from '../schemas/blueprint-schema';
 import { DRAWABLE_PART_TYPES, MISSING_PART_TYPES } from '../schemas/blueprint-schema';
+import { appendCreativeWishlist } from './brief-wishlist';
 
 /**
  * ผลการ validate blueprint
@@ -100,6 +102,19 @@ async function describeImageParts(image: ReferenceImage): Promise<string[]> {
  * placeholder สำหรับอนาคต
  */
 export async function briefToBlueprint(brief: ClipBrief): Promise<BlueprintFromBriefResult> {
+  const checks = validateClipBrief(brief, [...DRAWABLE_PART_TYPES, ...MISSING_PART_TYPES]);
+  const briefErrors = checks.filter((c) => c.level === "error").map((c) => c.text);
+  if (briefErrors.length) {
+    return {
+      blueprint: { title: brief.title || "บรีฟไม่ผ่าน", parts: [], stages: [] },
+      source: 'api-generated',
+      usedReferences: 0,
+      missingParts: [],
+      confidence: 0,
+      wishlist: [],
+      briefErrors,
+    };
+  }
   const allParts: string[] = [];
   const usedReferences: number[] = [];
 
@@ -115,8 +130,12 @@ export async function briefToBlueprint(brief: ClipBrief): Promise<BlueprintFromB
     allParts.push(...brief.requiredParts);
   }
 
-  // กรองชิ้นส่วนที่วาดได้ vs ขาด
-  const drawable = allParts.filter(p => DRAWABLE_PART_TYPES.includes(p as any));
+  // ล็อกให้สร้างเลยได้เฉพาะของที่มี ที่เหลือจดลง wishlist ไว้ผลิตทีหลัง
+  const { allowed, wishlist } = splitAllowedAndWishlist(allParts, [...DRAWABLE_PART_TYPES, ...MISSING_PART_TYPES] as unknown as string[]);
+  if (wishlist.length) {
+    try { appendCreativeWishlist(wishlist, `จากบรีฟ "${brief.title}"`); } catch { /* บันทึกไม่ได้ก็สร้างต่อด้วยของที่มี */ }
+  }
+  const drawable = allowed;
   const missing = allParts.filter(p => MISSING_PART_TYPES.includes(p as any));
 
   // สร้าง blueprint ตัวอย้ำ (placeholder)
@@ -149,6 +168,8 @@ export async function briefToBlueprint(brief: ClipBrief): Promise<BlueprintFromB
     usedReferences: usedReferences.length,
     missingParts: missing,
     confidence,
+    wishlist,
+    briefErrors: [],
   };
 }
 

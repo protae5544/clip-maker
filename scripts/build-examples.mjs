@@ -245,4 +245,174 @@ const bikeClip = {
 };
 
 failed += writePair(`${root}examples/gear-shift/`, bikeClip, bikeBlueprint);
+
+/* ---------- 3) เบรกมอเตอร์ไซค์: ก้านเบรก → ปั๊ม → สาย → คาลิปเปอร์ → จานดิส (แนวตั้ง) ---------- */
+/* มาจากบรีฟเจ้าของ: บีก้านเบรกที่แฮนด์ ปั๊มดิสเบรกถ่ายเทของเหลว ดันคาลิปเปอร์บีบจานดิส */
+const brakeBlueprint = {
+  id: "clip_moto_brake_hydraulic",
+  title: "เบรกมอเตอร์ไซค์: จากก้านเบรกถึงจานดิส",
+  bg: "#1d2630",
+  defaultCam: [30, 55, 195],
+  stages: [
+    {
+      name: "มือบีบก้านเบรก",
+      desc: "บีบก้านเบรกที่แฮนด์ แรงมือส่งไปดันลูกสูบเล็กในปั๊มดิสเบรก",
+      focus: ["lever", "masterCylinder", "piston"],
+    },
+    {
+      name: "น้ำมันเบรกวิ่งในสาย",
+      desc: "ลูกสูบดันน้ำมันเบรกไหลตามสายเบรกลงไปหน้าล้อ น้ำมันไม่อัดตัว แรงจึงส่งถึงไวและคุมได้",
+      focus: ["masterCylinder", "hose"],
+    },
+    {
+      name: "คาลิปเปอร์บีบจานดิส",
+      desc: "แรงดันน้ำมันดันผ้าเบรกสองข้างเข้าบีบจานดิสที่หมุนอยู่ แรงเสียดทานทำให้ล้อชะลอ",
+      focus: ["caliper", "padIn", "padOut", "disc"],
+    },
+  ],
+  parts: [
+    // แฮนด์ + ก้านเบรก
+    { id: "handlebar", type: "cylinder", axis: "x", pos: [0, 70, 0], radius: 1.6, height: 62, material: "darksteel", label: "แฮนด์", sub: "จุดที่มือจับและบีบก้านเบรก" },
+    { id: "lever", type: "box", size: [12, 2.4, 3], pos: [-20, 66.5, 3.4], rot: [0, 0, -18], round: 0.8, material: "plastic", label: "ก้านเบรก", sub: "บีบด้วยนิ้วทั้งสี่" },
+    // ปั๊มดิสเบรก + ลูกสูบ + ถังน้ำมัน
+    { id: "masterCylinder", type: "cylinder", axis: "x", pos: [-10, 62, 0], radius: 3.2, height: 15, material: "brass", label: "ปั๊มดิสเบรก", sub: "เปลี่ยนแรงมือเป็นแรงดันน้ำมัน" },
+    { id: "piston", type: "cylinder", axis: "x", pos: [-15.5, 62, 0], radius: 2.4, height: 6, material: "steel", label: "ลูกสูบปั๊ม", sub: "ถูกก้านเบรกดัน" },
+    { id: "reservoir", type: "box", size: [7, 5, 5], pos: [-4, 69.5, 0], round: 1, material: "glass", label: "ถังน้ำมันเบรก", sub: "เติมน้ำมันเบรกที่นี่" },
+    // ฟอร์กหน้า + ล้อ
+    { id: "fork", type: "tube", radius: 1.8, material: "darksteel", points: [[26, 66, 0], [12, -2, 0]] },
+    { id: "hub", type: "cylinder", axis: "x", pos: [12, -2, 0], radius: 3.5, height: 7, material: "darksteel" },
+    { id: "disc", type: "cylinder", axis: "x", pos: [12, -2, 2], radius: 15, height: 1.3, speed: 1.4, material: "steel", label: "จานดิส", sub: "หมุนพร้อมล้อ" },
+    // คาลิปเปอร์ + ผ้าเบรกสองข้าง
+    { id: "caliper", type: "box", size: [9, 8, 11], pos: [12, 12, 2], round: 1.2, material: "iron", label: "คาลิปเปอร์", sub: "รับแรงดันน้ำมันแล้วบีบผ้าเบรก" },
+    { id: "padIn", type: "box", size: [1.6, 7, 9], pos: [9.2, 12, 2], material: "brass", label: "ผ้าเบรก", sub: "เสียดจานดิสให้ล้อหยุด" },
+    { id: "padOut", type: "box", size: [1.6, 7, 9], pos: [14.8, 12, 2], material: "brass" },
+  ],
+  tubes: [
+    {
+      id: "hose",
+      radius: 1.2,
+      material: "darksteel",
+      label: "สายเบรก",
+      sub: "ทางเดินน้ำมันเบรกไปหน้าล้อ",
+      points: [[-3, 62, 0], [6, 58, 0], [14, 48, 0], [17, 36, 0], [16, 24, 0], [14, 14, 0], [12, 12, 0]],
+    },
+  ],
+  flows: [
+    {
+      name: "น้ำมันเบรกถูกดัน",
+      style: "droplet",
+      count: 34,
+      size: 1.4,
+      speed: 0.05,
+      spread: 0,
+      colorStart: "#f6b23c",
+      colorEnd: "#d96a00",
+      points: [[-6, 62, 0], [6, 58, 0], [14, 48, 0], [17, 36, 0], [16, 24, 0], [14, 14, 0], [12, 12, 0]],
+    },
+  ],
+};
+
+const brakeScenes = [
+  {
+    id: "scene_1",
+    name: "มือบีบก้านเบรก",
+    stage: 0,
+    lines: ["บีบก้านเบรกที่แฮนด์ด้วยนิ้วทั้งสี่", "แรงมือถูกส่งไปดันลูกสูบเล็กในปั๊มดิสเบรก"],
+  },
+  {
+    id: "scene_2",
+    name: "น้ำมันเบรกวิ่งในสาย",
+    stage: 1,
+    lines: [
+      "ลูกสูบดันน้ำมันเบรกวิ่งลงสายเบรก",
+      "น้ำมันไม่อัดตัว แรงจึงส่งถึงคาลิปเปอร์ไวมาก",
+      "ยิ่งบีบแรง แรงดันยิ่งสูงตาม",
+    ],
+  },
+  {
+    id: "scene_3",
+    name: "คาลิปเปอร์บีบจานดิส",
+    stage: 2,
+    lines: ["แรงดันน้ำมันดันผ้าเบรกสองข้างเข้าหาจานดิส", "ผ้าเบรกบีบจานที่หมุนอยู่ ล้อจึงชะลอทันที"],
+  },
+];
+
+const brakeFps = 30;
+const bSnap = (t) => Math.round(t * brakeFps) / brakeFps;
+const brakeLineItems = brakeScenes.flatMap((scene) =>
+  scene.lines.map((text) => ({ text, stage: scene.stage, scene: scene.id, dur: round(speakSeconds(text), 0.5) })),
+);
+const brakeMotion = { ...DEFAULT_MOTION, sway: 4.5, tilt: 1.6, breathe: 0.03 };
+
+const brakeShots = [];
+const brakeSpans = new Map();
+let bCursor = 0;
+brakeLineItems.forEach((item, index) => {
+  const start = bSnap(bCursor);
+  const end = bSnap(bCursor + item.dur);
+  const a = orbitAt(start, brakeLineItems.reduce((s, it) => s + it.dur, 0), brakeMotion);
+  const b = orbitAt(end, brakeLineItems.reduce((s, it) => s + it.dur, 0), brakeMotion);
+  brakeShots.push({
+    id: `shot_${index + 1}`,
+    sceneId: item.scene,
+    startTime: start,
+    endTime: end,
+    narration: { text: item.text, segments: splitNarration(item.text, start, end, brakeFps) },
+    camera: {
+      type: "tracking",
+      ease: brakeMotion.ease,
+      orbit: { from: a, to: b, ease: brakeMotion.ease },
+    },
+    canvas: {
+      type: "blueprint",
+      blueprintId: brakeBlueprint.id,
+      frames: [
+        { frame: Math.round(start * brakeFps), timestamp: start, stage: item.stage },
+        { frame: Math.round(end * brakeFps), timestamp: end, stage: item.stage },
+      ],
+    },
+  });
+  const span = brakeSpans.get(item.scene) ?? { start, end };
+  span.end = end;
+  brakeSpans.set(item.scene, span);
+  bCursor = end;
+});
+
+const brakeDuration = bSnap(bCursor);
+const brakeClip = {
+  id: brakeBlueprint.id,
+  title: "เบรกมอเตอร์ไซค์: จากก้านเบรกถึงจานดิส",
+  description: "ก้านเบรก ปั๊มดิสเบรก สายน้ำมัน คาลิปเปอร์ และจานดิส · 3 ฉาก 7 ช็อต",
+  fps: brakeFps,
+  duration: brakeDuration,
+  resolution: [1080, 1920],
+  scenes: brakeScenes.map((scene) => ({
+    id: scene.id,
+    name: scene.name,
+    startTime: brakeSpans.get(scene.id).start,
+    endTime: brakeSpans.get(scene.id).end,
+    shots: brakeShots.filter((s) => s.sceneId === scene.id),
+  })),
+  captions: DEFAULT_CAPTIONS,
+  motion: brakeMotion,
+  renderPipeline: {
+    stages: [
+      {
+        name: "render_blueprint",
+        input: { type: "blueprint", source: brakeBlueprint.id },
+        output: { type: "frames", destination: "frames" },
+        parameters: { size: 1920, look: { mode: "line", paper: "ink", weight: 1, hatch: true, labels: true, xray: false, speed: 1 }, motion: brakeMotion },
+      },
+      {
+        name: "composite_clip",
+        input: { type: "frames", source: "frames" },
+        output: { type: "video", destination: `${brakeBlueprint.id}.webm` },
+        parameters: { fps: brakeFps, width: 1080, height: 1920, captions: true, codec: "vp9", bitrate: 8000 },
+      },
+    ],
+    outputFormat: { container: "webm", videoCodec: "vp9", audioCodec: "opus", bitrate: 8000, frameRate: brakeFps },
+  },
+};
+
+failed += writePair(`${root}examples/motorcycle-brake/`, brakeClip, brakeBlueprint);
 if (failed) process.exit(1);

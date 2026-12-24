@@ -28,6 +28,7 @@ const statusEl = $<HTMLParagraphElement>("status");
 const exportBtn = $<HTMLButtonElement>("exportBtn");
 const exampleBtn = $<HTMLButtonElement>("exampleBtn");
 const pumpBtn = $<HTMLButtonElement>("pumpBtn");
+const brakeBtn = $<HTMLButtonElement>("brakeBtn");
 const clipFile = $<HTMLInputElement>("clipFile");
 const blueprintFile = $<HTMLInputElement>("blueprintFile");
 const shotList = $<HTMLOListElement>("shots");
@@ -561,7 +562,7 @@ async function fetchJson(url: string): Promise<unknown> {
   return res.json();
 }
 
-async function loadExample(name: "gear-shift" | "pump-cutaway" = "gear-shift") {
+async function loadExample(name: "gear-shift" | "pump-cutaway" | "motorcycle-brake" = "gear-shift") {
   setStatus(`กำลังโหลดตัวอย่าง ${name}…`);
   try {
     const [clipData, blueprintData] = await Promise.all([
@@ -996,6 +997,7 @@ cancelExportBtn.addEventListener("click", () => {
 });
 exampleBtn.addEventListener("click", () => void loadExample("gear-shift"));
 pumpBtn.addEventListener("click", () => void loadExample("pump-cutaway"));
+brakeBtn.addEventListener("click", () => void loadExample("motorcycle-brake"));
 
 window.addEventListener("keydown", (e) => {
   if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
