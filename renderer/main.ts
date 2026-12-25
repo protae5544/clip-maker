@@ -27,6 +27,7 @@ const ttsToggle = $<HTMLInputElement>("ttsToggle");
 const statusEl = $<HTMLParagraphElement>("status");
 const exportBtn = $<HTMLButtonElement>("exportBtn");
 const srtBtn = $<HTMLButtonElement>("srtBtn");
+const voiceBtn = $<HTMLButtonElement>("voiceBtn");
 const exampleBtn = $<HTMLButtonElement>("exampleBtn");
 const pumpBtn = $<HTMLButtonElement>("pumpBtn");
 const brakeBtn = $<HTMLButtonElement>("brakeBtn");
@@ -57,7 +58,7 @@ let activeShotId = "";
 let activeSegKey = "";
 
 /* เสียงพากย์จากไฟล์ (Edge TTS) — ถ้าไม่มีไฟล์ ระบบเดิมใช้เสียงเบราว์เซอร์ต่อ */
-type VoiceShot = { file: string; duration: number; start?: number; end?: number };
+type VoiceShot = { file?: string; url?: string; duration: number; start?: number; end?: number };
 type VoiceManifest = { clip?: string; voice?: string; shots: Record<string, VoiceShot> };
 let voiceManifest: VoiceManifest | null = null;
 const voiceEl = new Audio();
@@ -76,6 +77,7 @@ async function loadVoiceManifest(id: string) {
   } catch {
     // ไม่มีไฟล์เสียง = ใช้เสียงเบราว์เซอร์ตามเดิม
   }
+  syncVoiceBtn();
 }
 
 /** จูงเสียงพากย์ของช็อตให้ตรงเวลาคลิปทุกเฟรม (เล่นต่อเมื่อกดเล่น หยุดเมื่อหยุด) */
@@ -87,7 +89,7 @@ function syncVoice(shotId: string, offset: number) {
   }
   if (voiceEl.dataset.shot !== shotId) {
     voiceEl.dataset.shot = shotId;
-    voiceEl.src = `/${entry.file}`;
+    voiceEl.src = entry.url ?? `/${entry.file}`;
   }
   if (voiceEl.paused) {
     const from = offset;
@@ -335,6 +337,95 @@ function hushSpeech() {
   delete voiceEl.dataset.shot;
 }
 
+/* ---------- สร้างเสียงพากย์ผ่าน /api/tts (Edge TTS เสียงเดียวกับตัวอย่าง) ---------- */
+
+const TTS_VOICE = "th-TH-NiwatNeural";
+let voiceBusy = false;
+
+async function ttsBlob(text: string, ratePct: number): Promise<Blob> {
+  const res = await fetch(`/api/tts?text=${encodeURIComponent(text)}&voice=${encodeURIComponent(TTS_VOICE)}&rate=${ratePct}`);
+  if (!res.ok) {
+    const msg = (await res.json().catch(() => null)) as { error?: string } | null;
+    throw new Error(msg?.error ?? `HTTP ${res.status}`);
+  }
+  return res.blob();
+}
+
+/** สร้างเสียงแล้วปรับ rate จนจบพอดีเวลาช็อต (ตรรกะเดียวกับ scripts/tts.py) */
+async function fitShotVoice(text: string, windowSec: number, ctx: AudioContext) {
+  let rate = 0;
+  let blob: Blob | null = null;
+  let dur = 0;
+  for (let i = 0; i < 4; i++) {
+    blob = await ttsBlob(text, rate);
+    const buf = await ctx.decodeAudioData(await blob.arrayBuffer());
+    dur = buf.duration;
+    if (Math.abs(dur - windowSec) <= Math.max(0.35, windowSec * 0.12)) break;
+    if (dur > windowSec) {
+      const need = Math.ceil((dur / windowSec - 1) * 100 * 1.2) + 4;
+      rate = Math.min(70, Math.max(rate + 5, need));
+    } else if (dur < windowSec * 0.72 && rate > -35) {
+      rate = Math.max(-35, rate - Math.max(8, Math.ceil((1 - dur / windowSec) * 45)));
+    } else break;
+  }
+  if (!blob) throw new Error("สร้างเสียงไม่ได้");
+  return { blob, dur: Math.min(dur, windowSec) };
+}
+
+function scaleSegments(segs: NarrationSegment[], shotStart: number, factor: number): NarrationSegment[] {
+  const out: NarrationSegment[] = [];
+  for (const s of segs) {
+    const start = shotStart + (s.startTime - shotStart) * factor;
+    const end = shotStart + (s.endTime - shotStart) * factor;
+    if (end > start) out.push({ ...s, startTime: Math.round(start * 1000) / 1000, endTime: Math.round(end * 1000) / 1000 });
+  }
+  return out;
+}
+
+const narratedShots = () => allShots().filter((r) => String(r.shot.narration?.text ?? "").trim());
+
+function syncVoiceBtn() {
+  const need = Boolean(clip) && narratedShots().some((r) => !voiceManifest?.shots[r.shot.id]);
+  voiceBtn.disabled = !need || voiceBusy || exporting;
+  voiceBtn.textContent = voiceBusy ? "กำลังสร้างเสียง…" : "สร้างเสียงพากย์";
+}
+
+async function generateVoice() {
+  const c = clip;
+  if (!c || voiceBusy || exporting) return;
+  const shots = narratedShots();
+  if (!shots.length) {
+    setStatus("คลิปนี้ไม่มีบทพากย์ให้สร้างเสียง", true);
+    return;
+  }
+  voiceBusy = true;
+  syncVoiceBtn();
+  const manifest: VoiceManifest = { clip: c.id, voice: TTS_VOICE, shots: {} };
+  const ctx = new AudioContext();
+  try {
+    for (let i = 0; i < shots.length; i++) {
+      const { shot } = shots[i];
+      const text = String(shot.narration?.text ?? "").trim();
+      const start = shot.startTime;
+      const end = shot.endTime;
+      const windowSec = end - start;
+      setStatus(`กำลังสร้างเสียงช็อต ${i + 1}/${shots.length}…`);
+      const { blob, dur } = await fitShotVoice(text, windowSec, ctx);
+      manifest.shots[shot.id] = { url: URL.createObjectURL(blob), duration: dur, start, end };
+      const segs = shot.narration?.segments?.length ? shot.narration.segments : [{ text, startTime: start, endTime: end }];
+      shot.narration = { text, segments: scaleSegments(segs, start, windowSec > 0 ? dur / windowSec : 1) };
+    }
+    voiceManifest = manifest;
+    setStatus(`สร้างเสียงพากย์ ${shots.length} ช็อตเสร็จแล้ว กดเล่นหรือบันทึกวิดีโอได้เลย`);
+  } catch (err) {
+    setStatus(`สร้างเสียงไม่สำเร็จ: ${err instanceof Error ? err.message : String(err)}`, true);
+  } finally {
+    await ctx.close().catch(() => {});
+    voiceBusy = false;
+    syncVoiceBtn();
+  }
+}
+
 /* ---------- คำบรรยาย ---------- */
 
 function layoutCaptions(c: Clip | null): CaptionLayout | null {
@@ -580,6 +671,7 @@ function applyClip(next: Clip | null) {
   else {
     voiceManifest = null;
     voiceEl.pause();
+    syncVoiceBtn();
   }
   resetDirector();
   if (next) {
@@ -844,9 +936,10 @@ async function buildVoicePcm(c: Clip): Promise<{ left: Float32Array; right: Floa
   let any = false;
   try {
     for (const entry of Object.values(voiceManifest.shots)) {
-      if (!entry?.file) continue;
+      const src = entry?.url ?? (entry?.file ? `/${entry.file}` : "");
+      if (!src) continue;
       try {
-        const res = await fetch(`/${entry.file}`);
+        const res = await fetch(src);
         if (!res.ok) continue;
         const buf = await ctx.decodeAudioData(await res.arrayBuffer());
         const start = Math.max(0, Math.round((entry.start ?? 0) * SR));
@@ -1207,6 +1300,7 @@ function downloadSrt() {
 }
 
 srtBtn.addEventListener("click", downloadSrt);
+voiceBtn.addEventListener("click", () => void generateVoice());
 
 exportBtn.addEventListener("click", () => void exportVideo());
 cancelExportBtn.addEventListener("click", () => {
