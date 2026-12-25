@@ -72,9 +72,10 @@ async function loadVoiceManifest(id: string) {
   delete voiceEl.dataset.shot;
   try {
     const res = await fetch(`/voice/${encodeURIComponent(id)}/manifest.json`, { cache: "no-store" });
-    if (!res.ok) return;
-    const data = (await res.json()) as VoiceManifest;
-    if (clip?.id === id && data?.shots) voiceManifest = data;
+    if (res.ok) {
+      const data = (await res.json()) as VoiceManifest;
+      if (clip?.id === id && data?.shots) voiceManifest = data;
+    }
   } catch {
     // ไม่มีไฟล์เสียง = ใช้เสียงเบราว์เซอร์ตามเดิม
   }
