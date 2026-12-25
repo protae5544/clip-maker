@@ -1,6 +1,7 @@
 import type { DrawMode } from "../engine/engine.js";
 import { describeForReview, prepareBlueprint } from "../engine/blueprint.js";
 import { applyPatch, compactBlueprint, salvageJson } from "./blueprintJson";
+import { repairInstruction, specErrors } from "./specCheck";
 import type { RawBlueprint } from "./demos";
 import { CRAFT, drafterPrompt, plannerPrompt, reviewerPrompt, type CraftLevel, type CraftPlan } from "./prompts";
 
@@ -11,6 +12,9 @@ export type StepStatus = "idle" | "running" | "done" | "cached" | "skipped" | "f
 export type StepReport = (step: StepId, status: StepStatus, note?: string) => void;
 
 export class StudioError extends Error {}
+
+/** คำตอบถูกตัดกลางทาง (finish_reason = length) — ห้ามนำ JSON ที่ขาดไปใช้ต่อ */
+export class TruncatedReplyError extends StudioError {}
 
 export interface Credentials {
   apiKey: string;
@@ -62,6 +66,7 @@ const pause = (ms: number, signal: AbortSignal) =>
 export async function callJson(c: Call): Promise<Record<string, unknown>> {
   let maxTokens = c.maxTokens;
   let extras = reasoningFor(c.model, c.effort);
+  let jsonMode = true;
   let waits = 0;
   let shrinks = 0;
   let retries = 0;
@@ -77,7 +82,7 @@ export async function callJson(c: Call): Promise<Record<string, unknown>> {
           model: c.model,
           temperature: c.temperature,
           max_completion_tokens: maxTokens,
-          response_format: { type: "json_object" },
+          ...(jsonMode ? { response_format: { type: "json_object" } } : {}),
           ...extras,
           messages: [
             { role: "system", content: c.system },
@@ -91,9 +96,13 @@ export async function callJson(c: Call): Promise<Record<string, unknown>> {
     }
     if (res.ok) {
       const data = await res.json();
-      const got = salvageJson(data?.choices?.[0]?.message?.content ?? "");
+      const choice = data?.choices?.[0];
+      if (choice?.finish_reason === "length") {
+        throw new TruncatedReplyError(`${label} ตอบยาวเกินโควตา คำตอบถูกตัดกลางทาง ระบบไม่ใช้ JSON ที่ขาดกลาง`);
+      }
+      const got = salvageJson(choice?.message?.content ?? "");
       if (!got) throw new StudioError(`${label} ตอบกลับมาแต่ไม่มี JSON ที่อ่านได้ ลองกดวาดอีกครั้ง หรือสลับโมเดลในการตั้งค่า`);
-      if (got.cut) c.onNote("คำตอบยาวเกินโควตา ตัดส่วนที่ไม่ครบออกให้แล้ว");
+      if (got.cut) throw new StudioError(`${label} ส่ง JSON ที่ไม่สมบูรณ์ ระบบไม่เดาปิดวงเล็บให้ ลองกดวาดอีกครั้ง`);
       return got.json;
     }
 
@@ -102,10 +111,14 @@ export async function callJson(c: Call): Promise<Record<string, unknown>> {
     const message = String(error.message ?? "");
     if (error.failed_generation) {
       const got = salvageJson(String(error.failed_generation));
-      if (got) {
+      if (got && !got.cut) {
         c.onNote("กู้แบบจากคำตอบที่ขาดกลางทางได้");
         return got.json;
       }
+    }
+    if (res.status === 400 && jsonMode && /response_format|json_object|structured/i.test(message)) {
+      jsonMode = false;
+      continue;
     }
     if (res.status === 400 && Object.keys(extras).length && /reasoning|unsupported|unknown|unrecogni[sz]ed|not supported/i.test(message)) {
       extras = {};
@@ -212,6 +225,30 @@ export async function drawFromBrief(r: DrawRequest): Promise<{ spec: RawBlueprin
     r.report("draw", "done");
     author = shortName(r.single);
     pipeline = `Single (${shortName(r.single)})`;
+  }
+
+  // ด่านโครงสร้าง: JSON ที่ผ่านการอ่านแล้วต้องมี parts/tubes/flows/stages ถูกชนิด
+  // และชนิดชิ้นส่วน/วัสดุมีจริงใน engine — ผิดส่ง error เข้า reviseBlueprint ซ่อมสูงสุด 3 รอบ
+  let errs = specErrors(spec);
+  for (let attempt = 1; errs.length && attempt <= 3; attempt++) {
+    r.report("review", "running", `แบบมีโครงสร้างผิด ${errs.length} จุด กำลังซ่อมรอบที่ ${attempt}/3`);
+    try {
+      spec = await reviseBlueprint({
+        ...base, spec, mode: r.mode,
+        model: r.workflow === "dual" ? r.drafter : r.single,
+        instruction: repairInstruction(errs), saved: r.saved,
+        maxTokens: craft.reviewTokens || 3200,
+        onNote: (n) => r.report("review", "running", n),
+      });
+    } catch (err) {
+      if (r.signal.aborted) throw err;
+      r.report("review", "running", `รอบซ่อมที่ ${attempt} ไม่สำเร็จ ลองใหม่`);
+      continue;
+    }
+    errs = specErrors(spec);
+  }
+  if (errs.length) {
+    throw new StudioError(`โมเดลส่งแบบที่มีโครงสร้างผิด แก้ไม่สำเร็จใน 3 รอบ: ${errs.slice(0, 3).join("; ")}`);
   }
 
   if (!craft.reviewTokens) {

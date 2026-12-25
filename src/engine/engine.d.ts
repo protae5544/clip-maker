@@ -43,6 +43,8 @@ export interface Prepared {
   parts: PreparedPart[];
   box: { min: Point3; max: Point3 };
   issues: { id: string; code: string; en: string }[];
+  /** ชิ้นส่วนที่ระบบขยับเองเพราะลอย/จม {id, by = ระยะที่ขยับ} */
+  moves: { id: string; by: number }[];
   stats: { parts: number; pieces: number; flows: number; stages: number };
 }
 

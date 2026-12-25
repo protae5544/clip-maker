@@ -1,7 +1,7 @@
 import { describeForReview, prepareBlueprint } from "../engine/blueprint.js";
 import { applyPatch, compactBlueprint } from "./blueprintJson";
 import type { RawBlueprint } from "./demos";
-import { callJson, canSee, StudioError, type Credentials } from "./groq";
+import { callJson, canSee, StudioError, TruncatedReplyError, type Credentials } from "./groq";
 import { freeKey, judgeRule, rulesOf, score, stamp, type ObjectShape, type SavedObject } from "./objects";
 import { inspectPrompt, rulesPrompt, sculptPrompt, type CraftPlan } from "./prompts";
 import { readChecks, runChecks } from "./shapeChecks";
@@ -61,10 +61,19 @@ export async function sculptObject(s: Sculpt): Promise<{ done: boolean; failing:
     const picture = sees ? await s.look() : "";
     const failed = measure().filter((r) => !r.ok);
     const said = rules.map((r, i) => (o.verdicts[r] && !o.verdicts[r].ok ? `${i + 1}. ${o.verdicts[r].why}` : "")).filter(Boolean);
-    const answer = await callJson({
-      ...base, system: inspectPrompt(Boolean(picture), Boolean(o.photo)), images: picture ? [picture] : [], maxTokens: 2700, onNote: (n) => n && s.onNote(n),
-      user: `${brief(o)}\n\n${describeForReview(prepareBlueprint(o.shape))}\n\nFAILED CHECKS\n${failed.map((r) => `- rule ${rules.indexOf(r.check.rule) + 1}: ${JSON.stringify({ ...r.check, rule: undefined })} measured: ${r.measured}`).join("\n") || "- none"}${said.length ? `\n\nSTILL WRONG LAST TIME\n${said.join("\n")}` : ""}\n\nCURRENT JSON\n${compactBlueprint(o.shape as unknown as RawBlueprint)}`,
-    });
+    let answer: Record<string, unknown>;
+    try {
+      answer = await callJson({
+        ...base, system: inspectPrompt(Boolean(picture), Boolean(o.photo)), images: picture ? [picture] : [], maxTokens: 2700, onNote: (n) => n && s.onNote(n),
+        user: `${brief(o)}\n\n${describeForReview(prepareBlueprint(o.shape))}\n\nFAILED CHECKS\n${failed.map((r) => `- rule ${rules.indexOf(r.check.rule) + 1}: ${JSON.stringify({ ...r.check, rule: undefined })} measured: ${r.measured}`).join("\n") || "- none"}${said.length ? `\n\nSTILL WRONG LAST TIME\n${said.join("\n")}` : ""}\n\nCURRENT JSON\n${compactBlueprint(o.shape as unknown as RawBlueprint)}`,
+      });
+    } catch (err) {
+      if (err instanceof TruncatedReplyError) {
+        s.onNote(`รอบที่ ${round}: คำตอบถูกตัดกลางทาง ไม่นำไปใช้ ข้ามไปรอบถัดไป`);
+        continue;
+      }
+      throw err;
+    }
     const checks = readChecks(answer.checks, rules);
     const verdicts = Object.fromEntries(list(answer.verdict).filter((v) => rules[Number(v.rule) - 1]).map((v) => [rules[Number(v.rule) - 1], { ok: v.ok === true, why: String(v.why ?? "").slice(0, 120) }]));
     o = { ...o, verdicts, checks: checks.length ? checks : o.checks };

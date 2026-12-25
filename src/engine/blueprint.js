@@ -5,7 +5,7 @@ import { axisQuaternion, buildPart, Kit, PART_DEFAULTS } from './parts.js';
 
 export const DEFAULT_VIEW = new THREE.Vector3(135, 95, 165).normalize();
 
-const TYPE_ALIASES = {
+export const TYPE_ALIASES = {
   heatsink: 'finStack', fins: 'finStack', fin: 'finStack', finarray: 'finStack', heater: 'heatBlock', heatsource: 'heatBlock',
   glass: 'glassBox', shroud: 'glassBox', enclosure: 'glassBox', housing: 'glassBox', casing: 'glassBox', cube: 'box',
   block: 'box', plate: 'box', slab: 'box', base: 'box', panel: 'box', bracket: 'box', roundedbox: 'box', rod: 'cylinder',
@@ -404,6 +404,7 @@ export function prepareBlueprint(raw, viewDir = DEFAULT_VIEW, depth = 0) {
 
   // ปิดช่องว่างเล็ก ๆ ที่เกิดจาก AI บวกเลขพลาด โดยไล่จากล่างขึ้นบน
   const airy = new Set(['fan', 'rotor', 'impeller', 'glassBox', 'flame', 'gear', 'pistonCrank', 'airfoil']);
+  const moves = [];
   let closed = 0;
   [...parts].sort((a, b) => a.box.min.y - b.box.min.y).forEach((p) => {
     if (p.fixed || airy.has(p.type) || p.repeat || p.mirror) return;
@@ -421,9 +422,11 @@ export function prepareBlueprint(raw, viewDir = DEFAULT_VIEW, depth = 0) {
       p.box = worldBox(p);
     p.seat = worldBox(p, true);
       closed++;
+      moves.push({ id: p.id, by: Math.round(gap * 100) / 100 });
     }
   });
   if (closed) notes.push({ level: 'fix', text: `ปิดช่องว่างระหว่างชิ้นส่วนที่ลอยอยู่ ${closed} จุด` });
+  if (moves.length) notes.push({ level: 'info', text: `ขยับชิ้นส่วนที่ลอยให้ลงมาแตะชิ้นอื่น: ${moves.map((m) => `${m.id} ${m.by}`).join(', ')}` });
 
   // แผงวงจรต้องรู้ก่อนว่ามีอะไรวางทับอยู่ จึงลงอุปกรณ์เป็นลำดับสุดท้าย
   parts.filter((p) => p.type === 'pcb').forEach((p) => {
@@ -619,6 +622,7 @@ export function prepareBlueprint(raw, viewDir = DEFAULT_VIEW, depth = 0) {
   return {
     title: text(src.title, 160) || 'แบบจำลองวิศวกรรม 3D', bg: hex(src.bg), view, parts: all, flows, labels, strokes, stages, box, reach, issues,
     notes: notes.filter((n, i) => notes.findIndex((m) => m.text === n.text) === i),
+    moves,
     stats: { parts: all.length, pieces: all.reduce((s, p) => s + p.kit.items.length * p.instances.length, 0), flows: flows.length, stages: stages.length }
   };
 }
