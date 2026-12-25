@@ -5,6 +5,7 @@ import { createEngine, type Engine, type Prepared, type ViewState } from "../src
 import { DEFAULT_CAPTIONS, DEFAULT_MOTION } from "../src/lib/clipBuilder";
 import type { RawBlueprint } from "../src/lib/demos";
 import { HANDOFF_LOAD, HANDOFF_READY, readHandoff, type ClipHandoff } from "../src/lib/handoff";
+import { synthesize as edgeTtsSynthesize } from "../src/lib/edgeTts";
 import "./style.css";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -337,18 +338,33 @@ function hushSpeech() {
   delete voiceEl.dataset.shot;
 }
 
-/* ---------- สร้างเสียงพากย์ผ่าน /api/tts (Edge TTS เสียงเดียวกับตัวอย่าง) ---------- */
+/* ---------- สร้างเสียงพากย์: /api/tts (host ที่มี server) → Edge WS ตรง (เฉพาะ Edge) ---------- */
 
 const TTS_VOICE = "th-TH-NiwatNeural";
 let voiceBusy = false;
+let apiTtsDown: boolean | null = null;
+// เซิร์ฟเวอร์ Edge TTS ต้องการ User-Agent ที่มี "Edg/" — เบราว์เซอร์อื่นแก้ header ไม่ได้
+const edgeDirectOk = /Edg\//.test(navigator.userAgent);
 
 async function ttsBlob(text: string, ratePct: number): Promise<Blob> {
-  const res = await fetch(`/api/tts?text=${encodeURIComponent(text)}&voice=${encodeURIComponent(TTS_VOICE)}&rate=${ratePct}`);
-  if (!res.ok) {
-    const msg = (await res.json().catch(() => null)) as { error?: string } | null;
-    throw new Error(msg?.error ?? `HTTP ${res.status}`);
+  if (apiTtsDown !== true) {
+    try {
+      const res = await fetch(`/api/tts?text=${encodeURIComponent(text)}&voice=${encodeURIComponent(TTS_VOICE)}&rate=${ratePct}`);
+      const type = res.headers.get("content-type") ?? "";
+      if (res.ok && type.includes("audio")) return res.blob();
+      apiTtsDown = true;
+    } catch {
+      apiTtsDown = true;
+    }
   }
-  return res.blob();
+  if (edgeDirectOk) {
+    const bytes = await edgeTtsSynthesize(text, TTS_VOICE, ratePct);
+    return new Blob([bytes as BlobPart], { type: "audio/mpeg" });
+  }
+  throw new Error(
+    "โฮสต์แบบ static สร้างเสียงผ่านเซิร์ฟเวอร์ไม่ได้ — เปิดหน้านี้ด้วย Microsoft Edge (สร้างเสียง Edge TTS ได้ในตัวเบราว์เซอร์) " +
+      "หรือรัน `bun run voice` บนเครื่องแล้ววางไฟล์เสียงไว้ใน public/voice",
+  );
 }
 
 /** สร้างเสียงแล้วปรับ rate จนจบพอดีเวลาช็อต (ตรรกะเดียวกับ scripts/tts.py) */
