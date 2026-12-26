@@ -3,6 +3,8 @@
  * Flow: บรีฟ+ภาพ → blueprint → คลิป
  */
 
+import type { RawBlueprint } from './blueprint-schema';
+
 /**
  * ภาพ reference ที่ใช้เป็นตัวอย่าง
  */
@@ -38,7 +40,7 @@ export interface BlueprintFromBriefResult {
 }
 
 // Re-export RawBlueprint เพื่อใช้ร่วม
-export type { RawBlueprint } from './blueprint-schema';
+export type { RawBlueprint };
 
 /** ความยาวขั้นต่ำกันบรีฟลอยๆ หลุดเข้าเครื่อง */
 export const BRIEF_MIN_TITLE = 4;

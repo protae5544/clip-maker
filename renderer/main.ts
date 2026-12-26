@@ -960,7 +960,7 @@ function primeEngineForExport() {
  * ประกอบเสียงพากย์ทุกช็อต (จาก public/voice) เป็น PCM ยาวเท่าคลิป
  * คืน null เมื่อคลิปนี้ยังไม่มีไฟล์เสียง = วิดีโอเหมือนเดิม
  */
-async function buildVoicePcm(c: Clip): Promise<{ left: Float32Array; right: Float32Array; frames: number } | null> {
+async function buildVoicePcm(c: Clip): Promise<{ left: Float32Array<ArrayBuffer>; right: Float32Array<ArrayBuffer>; frames: number } | null> {
   if (!voiceManifest) return null;
   const SR = 48000;
   const total = Math.ceil(c.duration * SR);
@@ -1000,8 +1000,8 @@ async function buildVoicePcm(c: Clip): Promise<{ left: Float32Array; right: Floa
 
 /** ป้อน PCM เข้า AudioEncoder (Opus 20 มิลลิวินาทีต่อชิ้น) แล้วส่งเข้า muxer */
 async function encodeVoiceAudio(
-  pcm: { left: Float32Array; right: Float32Array; frames: number },
-  add: (chunk: EncodedAudioChunk, meta?: EncodedAudioMetadata) => void,
+  pcm: { left: Float32Array<ArrayBuffer>; right: Float32Array<ArrayBuffer>; frames: number },
+  add: (chunk: EncodedAudioChunk, meta?: EncodedAudioChunkMetadata) => void,
 ) {
   const SR = 48000;
   const supported = await AudioEncoder.isConfigSupported({ codec: "opus", sampleRate: SR, numberOfChannels: 2, bitrate: 96_000 }).catch(() => null);

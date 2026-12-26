@@ -6,8 +6,8 @@
  * 2. แปลงเป็นโครงสร้าง Clip พร้อมบทพากย์
  */
 
-import { createEngine, type Engine, type CaptureOptions, type ViewState } from '../src/engine/engine';
-import { prepareBlueprint, type Prepared } from '../src/engine/blueprint';
+import { createEngine, type Engine, type CaptureOptions, type Prepared, type ViewState } from '../src/engine/engine';
+import { prepareBlueprint } from '../src/engine/blueprint';
 import type { RawBlueprint } from '../src/lib/demos';
 import type { Clip, Shot } from '../schemas/clip-schema';
 
@@ -68,6 +68,7 @@ export function blueprintToClip(
     description: rawBlueprint.title,
     fps,
     duration: totalDuration,
+    resolution: [1080, 1920],
     scenes: [{
       id: 'scene-1',
       name: rawBlueprint.title || 'Scene 1',

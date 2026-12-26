@@ -89,6 +89,9 @@ export interface RawPart {
   legs?: boolean;
   frame?: string;
   chord?: number;
+  length?: number;
+  tube?: number;
+  points?: ([number, number, number] | string)[];
   object?: string; // key ของ SavedObject
 }
 
