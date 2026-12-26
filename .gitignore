@@ -4,3 +4,5 @@ dist/
 node_modules/
 creative-wishlist.json
 .venv-tts/
+*.log
+.DS_Store

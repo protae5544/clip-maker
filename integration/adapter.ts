@@ -6,10 +6,10 @@
  * 2. แปลงเป็นโครงสร้าง Clip พร้อมบทพากย์
  */
 
-import { createEngine, type Engine, type CaptureOptions } from '../src/engine/engine';
+import { createEngine, type Engine, type CaptureOptions, type ViewState } from '../src/engine/engine';
 import { prepareBlueprint, type Prepared } from '../src/engine/blueprint';
 import type { RawBlueprint } from '../src/lib/demos';
-import type { Clip, Scene, Shot, AnimationFrame, Narration, NarrationSegment } from '../schemas/clip-schema';
+import type { Clip, Shot } from '../schemas/clip-schema';
 
 /**
  * ตัวเลือกสำหรับการแปลง Blueprint เป็น Clip
@@ -31,22 +31,11 @@ export function blueprintToClip(
   const {
     fps = 24,
     durationPerStage = 2,
-    captureSize = 800,
     narrationSegments = []
   } = options;
 
   const prepared = prepareBlueprint(rawBlueprint);
   const totalDuration = prepared.stages.length * durationPerStage;
-
-  // สร้าง narration segments
-  const narration: Narration = {
-    text: narrationSegments.map(s => s.text).join(' '),
-    segments: narrationSegments.map((seg, i) => ({
-      text: seg.text,
-      startTime: seg.stageIndex * durationPerStage,
-      endTime: (seg.stageIndex + 1) * durationPerStage
-    }))
-  };
 
   // สร้าง shots จาก stages
   const shots: Shot[] = prepared.stages.map((stage, i) => ({
@@ -106,7 +95,7 @@ export class BlueprintCapture {
   /**
    * เริ่ม capture session
    */
-  start(rawBlueprint: RawBlueprint, options: CaptureOptions = {}): Engine {
+  start(rawBlueprint: RawBlueprint, options: Partial<ViewState> = {}): Engine {
     if (!this.container) {
       throw new Error('Container element is required');
     }
@@ -171,7 +160,7 @@ export async function createClipFromBlueprint(
 
   // Capture ภาพจริง
   const capture = new BlueprintCapture(container);
-  capture.start(rawBlueprint, { size: captureSize });
+  capture.start(rawBlueprint);
 
   const prepared = prepareBlueprint(rawBlueprint);
   const frames = capture.captureAllStages(prepared, { size: captureSize });

@@ -2,7 +2,7 @@ import type { Clip } from "../../schemas/clip-schema";
 import type { RawBlueprint } from "./demos";
 
 export const HANDOFF_KEY = "clip-maker:renderer-handoff:v1";
-export const RENDERER_URL = "/renderer/";
+export const RENDERER_URL = "/renderer";
 export const HANDOFF_READY = "clip-maker:renderer-ready";
 export const HANDOFF_LOAD = "clip-maker:renderer-load";
 

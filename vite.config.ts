@@ -18,19 +18,15 @@ export default defineConfig({
     {
       name: 'copy-files',
       closeBundle() {
-        // Rename the built workshop to workshop.html
-        if (existsSync('./dist/index.html')) {
-          renameSync('./dist/index.html', './dist/workshop.html');
+        // Rename the built workshop entry to workshop.html
+        if (existsSync("./dist/index.html")) {
+          renameSync("./dist/index.html", "./dist/workshop.html");
         }
-        // Copy public/index.html to dist/index.html (main landing page)
-        if (existsSync('./public/index.html')) {
-          copyFileSync('./public/index.html', './dist/index.html');
+        // Copy landing page (public/index.html) to dist/index.html
+        if (existsSync("./public/index.html")) {
+          copyFileSync("./public/index.html", "./dist/index.html");
         }
-        // Copy ฃc.html to dist/clip.html
-        if (existsSync('./ฃc.html')) {
-          copyFileSync('./ฃc.html', './dist/clip.html');
-        }
-      }
+      },
     }
   ],
   resolve: {

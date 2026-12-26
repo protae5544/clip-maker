@@ -1,55 +1,53 @@
 # Clip Maker
 
-เครื่องมือสร้างคลิปแอนิเมชันภาษาไทยจากบลูพรินต์ 3D ในเบราว์เซอร์
+เครื่องมือสร้างคลิปแอนิเมชันภาษาไทยจากบลูพรินต์ 3D บนเว็บ (Deploy บน **Vercel**)
 
-- Stack: Vite + React + Tailwind (npm)
-- Build: `npm run build` → `dist/index.html` (main app) + `dist/renderer/index.html` (renderer)
-- Deploy: static on Wasmer (via Anybuild). No backend.
+## สถาปัตยกรรมและ URL หลัก
 
-## TODO
-- [ ] Identify and fix the critical npm vulnerability (find which package first)
-- [ ] Migrate webm-muxer → Mediabunny, add MP4 export
-- [ ] Remove large files bloating the repo (~179 MB build context)
-- [ ] Rename package from "react-vite-tailwind" to "clip-maker"
+- **Package manager / Runtime:** Bun (`bun.lock`)
+- **Build:** `bun run build`
+  - `dist/index.html` → หน้าหลัก (`/`)
+  - `dist/workshop.html` → Object Drawing Workshop (`/workshop`)
+  - `dist/renderer/index.html` → Clip Renderer (`/renderer`)
+- **API (Vercel Serverless Function):** `/api/tts` (`api/tts.ts`, Node.js runtime) สำหรับสร้างเสียงพากย์ภาษาไทยผ่าน Edge TTS พร้อม cache ฝั่ง CDN
+- **ฟอนต์ไทย:** IBM Plex Sans Thai แบบ self-host ใน `public/fonts/`
+- **Rendering:** Deterministic (`setClock` + fixed timestep) รองรับ WebCodecs (VP9/VP8 + Opus ผ่าน `webm-muxer`) และ fallback เป็น `MediaRecorder`
 
----
+## คำสั่งที่ใช้บ่อย
 
-## Instructions for AI assistants
+```bash
+bun install --frozen-lockfile   # ติดตั้ง dependencies
+bun run dev                     # รัน dev server (Workshop)
+bun run typecheck               # ตรวจ TypeScript ทั้งโปรเจกต์
+bun run build                   # สร้าง dist/ สำหรับ Vercel
+bun run test                    # รันชุดทดสอบหลัก (Groq guard, three-axis, brief gate)
+bun run examples:build          # สร้างไฟล์ตัวอย่าง clip.json + blueprint.json
+bun run voice                   # สร้างเสียงพากย์ไทยเก็บใน public/voice/ (Python + Edge TTS)
+```
 
-### Context
-- Solo developer, personal tool. Optimize for real progress per session.
-- The user writes in Thai. Understand Thai fully (including short/casual phrasing).
-  Reply in Thai. Keep code, identifiers, and commit messages in English.
-- The repo is the source of truth. At session start, read `package.json`, the vite
-  configs, and the file tree. If this README is outdated, say so and propose an update.
+## โครงสร้างโฟลเดอร์
 
-### Project facts
-- Two single-file builds (vite-plugin-singlefile):
-  `vite build` and `vite build --config vite.renderer.config.ts`.
-- Everything must stay static: no server-side code.
-- Thai text rendering must keep working (IBM Plex Sans Thai).
-- Rendering must be deterministic: fixed timestep, no Date.now() or unseeded random
-  in the render path.
+- `src/` — โค้ดหลักของ Object Drawing Workshop และ engine วาดแบบ 3D (`src/engine/`)
+- `renderer/` — หน้าจอเล่นคลิป ฝังคำบรรยาย เสียงพากย์ SRT และ export WebM
+- `api/tts.ts` — Vercel Serverless Function สำหรับสร้างเสียงพากย์ไทย (self-contained)
+- `schemas/` — สัญญาข้อมูล TypeScript (`clip-schema`, `blueprint-schema`, `director-schema`, `video-production-schema`, `clip-brief-schema`)
+- `integration/` — adapter เชื่อม pipeline ทั้งสามแกน
+- `examples/` & `public/examples/` — ตัวอย่างบลูพรินต์และคลิปพร้อมเสียงใน `public/voice/`
+- `docs/` — แผนพัฒนา (`director.md`, `object-library-plan.md`)
+- `.github/workflows/ci.yml` — ตรวจ `typecheck`, `build`, `test` อัตโนมัติทุกครั้งที่ push/PR ไป `master`
 
-### How to work
-1. Restate the task in one Thai sentence. If unclear, ask ONE focused question.
-2. Read every file before editing it.
-3. Make the smallest change that solves the task. Match existing style.
-4. Deliver complete files or unified diffs with exact paths. No "rest unchanged" snippets.
-5. Verify:
-   - If you can run commands: `npm ci && npm run build`, report the real output.
-   - If you cannot: say so. The user will deploy and paste the build log; treat it as
-     the test result.
-6. Finish with: files changed, how verified, what to check in the browser
-   (Thai glyphs, preview, export), next step. Update the TODO list above.
+## แผนงานถัดไป (TODO)
 
-### Rules
-- Never claim something works unless it was built or run. Never invent output.
-- No new dependencies unless clearly worth it; justify in one line.
-- Never run `npm audit fix --force`.
-- Ask before deleting files, rewriting git history, or changing deploy settings.
-- Never put API keys in code or commits.
+- [ ] ตรวจสอบผล CI / `bun audit` หลัง push เพื่อจัดการช่องโหว่ (ถ้ามี)
+- [ ] พิจารณาย้าย `webm-muxer` → Mediabunny และเพิ่มการส่งออก MP4
+- [ ] ทำคลังวัตถุ 3D พรีบิลด์ตาม [docs/object-library-plan.md](docs/object-library-plan.md)
+- [ ] รวมโค้ดโปรโตคอล Edge TTS หรือเพิ่มชุดทดสอบให้ `api/tts.ts` และ `src/lib/edgeTts.ts` ไม่คลาดเคลื่อนกัน
+- [ ] ปรับขนาดคำบรรยายเริ่มต้น (`DEFAULT_CAPTIONS`) ให้ตรงสไตล์ที่ต้องการหลังตรวจภาพจริงบนเว็บ
 
-### Debugging
-Explain the error simply in Thai → list causes ranked by evidence → fix one at a time.
-After 3 failed attempts, stop and summarize findings instead of looping.
+## กติกาการทำงาน
+
+- โค้ด, identifier และ commit message เป็นภาษาอังกฤษ; สื่อสารและคำอธิบาย UI เป็นภาษาไทย
+- ไม่เก็บ API key ในโค้ดหรือ commit (Groq API key อยู่ในหน่วยความจำของแท็บเท่านั้น)
+- ไม่ commit `node_modules/`, `dist/`, `.env*`, หรือไฟล์ log
+- ใช้ **Bun** เป็น package manager หลักตัวเดียว (ไม่เพิ่ม `package-lock.json` ซ้ำกับ `bun.lock`)
+- การเรนเดอร์ส่งออกต้อง deterministic (ไม่ใช้ `Date.now()` หรือ `Math.random()` แบบไร้ seed ใน render path)

@@ -59,11 +59,12 @@ export function ClipPanel({ spec, info, name }: Props) {
 
   useEffect(() => {
     const onMessage = (e: MessageEvent) => {
+      if (e.origin !== window.location.origin) return;
       if (e.data?.type !== HANDOFF_READY) return;
       const pair = latest.current;
       if (!pair || !e.source) return;
       try {
-        (e.source as Window).postMessage({ type: HANDOFF_LOAD, pair }, "*");
+        (e.source as Window).postMessage({ type: HANDOFF_LOAD, pair }, window.location.origin);
       } catch {
         // แท็บ Renderer อาจถูกปิดไปแล้ว ใช้ไฟล์ที่ดาวน์โหลดแทนได้
       }

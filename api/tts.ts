@@ -160,21 +160,53 @@ export async function synthesize(text: string, voice: string, ratePct = 0): Prom
   });
 }
 
-export default async function handler(req: IncomingMessage, res: ServerResponse) {
-  const url = new URL(req.url ?? "/", "http://localhost");
-  const text = (url.searchParams.get("text") ?? "").trim().slice(0, 600);
-  const voice = (url.searchParams.get("voice") ?? "th-TH-NiwatNeural").replace(/[^a-zA-Z0-9-]/g, "");
-  const rate = Math.max(-50, Math.min(100, Number(url.searchParams.get("rate") ?? "0") || 0));
+const DEFAULT_VOICE = "th-TH-NiwatNeural";
+const VOICE_PATTERN = /^[a-z]{2,3}-[A-Z]{2}-[A-Za-z0-9]+Neural$/;
 
-  res.setHeader("Access-Control-Allow-Origin", "*");
+function isAllowedOrigin(origin: string | undefined, host: string | undefined): boolean {
+  if (!origin || !host) return false;
+  try {
+    return new URL(origin).host === host;
+  } catch {
+    return false;
+  }
+}
+
+export default async function handler(req: IncomingMessage, res: ServerResponse) {
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("Vary", "Origin");
+  const origin = req.headers.origin;
+  if (isAllowedOrigin(origin, req.headers.host)) {
+    res.setHeader("Access-Control-Allow-Origin", origin!);
+    res.setHeader("Access-Control-Allow-Methods", "GET, OPTIONS");
+  }
+
   if (req.method === "OPTIONS") {
     res.writeHead(204);
     res.end();
     return;
   }
+  if (req.method !== "GET") {
+    res.setHeader("Allow", "GET, OPTIONS");
+    res.writeHead(405, { "Content-Type": "application/json" });
+    res.end(JSON.stringify({ error: "Method Not Allowed" }));
+    return;
+  }
+
+  const url = new URL(req.url ?? "/", "http://localhost");
+  const text = (url.searchParams.get("text") ?? "").replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "").trim().slice(0, 600);
+  const rawVoice = (url.searchParams.get("voice") ?? DEFAULT_VOICE).trim();
+  const voice = VOICE_PATTERN.test(rawVoice) ? rawVoice : "";
+  const rate = Math.max(-50, Math.min(100, Number(url.searchParams.get("rate") ?? "0") || 0));
+
   if (!text) {
     res.writeHead(400, { "Content-Type": "application/json" });
     res.end(JSON.stringify({ error: "ต้องส่ง text" }));
+    return;
+  }
+  if (!voice) {
+    res.writeHead(400, { "Content-Type": "application/json" });
+    res.end(JSON.stringify({ error: "รูปแบบชื่อเสียงไม่ถูกต้อง" }));
     return;
   }
   try {
@@ -182,7 +214,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     if (!audio.length) throw new Error("ไม่ได้รับข้อมูลเสียงกลับมา");
     res.writeHead(200, {
       "Content-Type": "audio/mpeg",
-      "Cache-Control": "public, max-age=86400",
+      "Cache-Control": "public, max-age=86400, s-maxage=86400",
       "Content-Length": audio.length,
     });
     res.end(audio);

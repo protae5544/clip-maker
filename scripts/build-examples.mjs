@@ -1,6 +1,6 @@
 /**
  * สร้างตัวอย่าง clip.json + blueprint.json ที่เข้ากันจาก blueprint จริง
- * ใช้: node scripts/build-examples.mjs
+ * ใช้: bun run examples:build (หรือ bun scripts/build-examples.mjs)
  */
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { buildClip, DEFAULT_CAPTIONS, DEFAULT_MOTION, orbitAt, splitNarration, speakSeconds, validateClipPair } from "../src/lib/clipBuilder.ts";

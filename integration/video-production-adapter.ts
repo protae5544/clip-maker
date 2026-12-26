@@ -6,7 +6,7 @@
 
 import type { VideoProductionSchema, Scene as ProductionScene, Caption as ProductionCaption } from '../schemas/video-production-schema.js';
 import type { Clip, ClipMotion, Scene, Shot } from '../schemas/clip-schema.js';
-import { DEFAULT_MOTION } from '../src/lib/clipBuilder.js';
+import { DEFAULT_CAPTIONS, DEFAULT_MOTION } from '../src/lib/clipBuilder.js';
 
 function resolutionFor(schema: VideoProductionSchema): [number, number] {
   const ratios = schema.project.aspectRatios ?? [];
@@ -90,17 +90,7 @@ export function videoProductionToClip(schema: VideoProductionSchema): Clip {
     duration: schema.project.durationSeconds,
     resolution,
     scenes,
-    captions: {
-      position: "bottom",
-      fontSize: 2.2,
-      fontFamily: "IBM Plex Sans Thai",
-      color: "#FFFFFF",
-      backgroundColor: "#0b0e14cc",
-      padding: [0.8, 1.5, 0.8, 1.5],
-      lineHeight: 1.45,
-      maxWidth: 70,
-      animation: { type: "fade", duration: 0.28 }
-    },
+    captions: { ...DEFAULT_CAPTIONS, padding: [...DEFAULT_CAPTIONS.padding!] as [number, number, number, number] },
     motion,
     renderPipeline: {
       stages: [

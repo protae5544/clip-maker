@@ -3,75 +3,123 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Clip Maker - เครื่องผลิตคลิปแอนิเมชัน</title>
+  <meta name="theme-color" content="#0b0e14">
+  <meta name="description" content="เครื่องมือสร้างคลิปแอนิเมชันภาษาไทยจากบลูพรินต์ 3D">
+  <title>Clip Maker · สร้างคลิปแอนิเมชัน 3D</title>
   <link rel="preload" href="/fonts/ibm-plex-sans-thai-thai-400-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/fonts/ibm-plex-sans-thai.css">
   <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0b0e14;
+      --panel: #12161f;
+      --line: #2a3343;
+      --ink: #eef2f7;
+      --mute: #a2aec0;
+      --accent: #2f7f93;
+      --accent-hover: #3f8fa3;
+    }
+    * { box-sizing: border-box; }
     body {
-      font-family: 'IBM Plex Sans Thai', 'Sarabun', 'Noto Sans Thai', sans-serif;
-      background: #0b0e14;
-      color: #f2f3f0;
+      font-family: "IBM Plex Sans Thai", "Noto Sans Thai", system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
       margin: 0;
+      min-height: 100dvh;
       padding: 40px 20px;
-      min-height: 100vh;
+    }
+    main {
+      max-width: 820px;
+      margin: 0 auto;
     }
     h1 {
-      margin: 0 0 20px;
+      margin: 0 0 8px;
+      font-size: clamp(1.5rem, 3vw, 2rem);
+    }
+    .subtitle {
+      margin: 0 0 28px;
+      color: var(--mute);
+      line-height: 1.6;
+    }
+    .grid {
+      display: grid;
+      gap: 16px;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
     }
     .card {
-      background: #1a1f2e;
-      border: 1px solid #2a3343;
-      border-radius: 8px;
+      display: flex;
+      flex-direction: column;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 10px;
       padding: 24px;
-      margin-bottom: 20px;
+    }
+    .card h2 {
+      margin: 0 0 8px;
+      font-size: 1.15rem;
+    }
+    .card p {
+      margin: 0 0 20px;
+      color: var(--mute);
+      line-height: 1.6;
+      flex: 1;
     }
     .btn {
-      display: inline-block;
-      padding: 12px 24px;
-      background: #3d4a60;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 42px;
+      padding: 10px 18px;
+      background: #232c3d;
       color: #fff;
       text-decoration: none;
       border-radius: 6px;
-      margin-right: 10px;
-      border: none;
-      cursor: pointer;
+      border: 1px solid #3d4a60;
+      font-weight: 500;
     }
-    .btn:hover {
-      background: #4d5a70;
-    }
+    .btn:hover { background: #303c52; }
     .btn-primary {
-      background: #2f7f93;
+      background: var(--accent);
+      border-color: var(--accent);
     }
     .btn-primary:hover {
-      background: #3f8fa3;
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+    .btn:focus-visible {
+      outline: 2px solid #5cc4f2;
+      outline-offset: 2px;
+    }
+    .links {
+      margin-top: 24px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
     }
   </style>
 </head>
 <body>
-  <h1>Clip Maker - เครื่องผลิตคลิปแอนิเมชัน</h1>
+  <main>
+    <h1>Clip Maker</h1>
+    <p class="subtitle">เครื่องมือสร้างคลิปแอนิเมชันภาษาไทยจากบลูพรินต์ 3D พร้อมเสียงพากย์และส่งออกวิดีโอ WebM</p>
 
-  <div class="card">
-    <h2>Object Drawing Workshop</h2>
-    <p>แอปวาด/สร้างบลูพรินต์ 3D แบบเส้นวิศวกรรม</p>
-    <a href="./workshop.html" class="btn btn-primary">เปิด Object Drawing Workshop</a>
-  </div>
+    <section class="grid" aria-label="แอปหลัก">
+      <article class="card">
+        <h2>Object Drawing Workshop</h2>
+        <p>วาดหรือสร้างบลูพรินต์ 3D จากบรีฟภาษาไทย ปั้นคลังวัตถุ ตรวจคุณภาพ และเตรียม clip.json เพื่อส่งต่อไปยัง Renderer</p>
+        <a href="/workshop" class="btn btn-primary">เปิด Workshop</a>
+      </article>
 
-  <div class="card">
-    <h2>Animation Clip Builder</h2>
-    <p>แอปสร้างคลิปแอนิเมชันภาษาไทย</p>
-    <a href="./clip.html" class="btn btn-primary">เปิด Animation Clip Builder</a>
-  </div>
+      <article class="card">
+        <h2>Clip Renderer</h2>
+        <p>เปิดเล่นคลิปจาก clip.json และ blueprint.json สร้างเสียงพากย์ไทย ดาวน์โหลด SRT และเรนเดอร์วิดีโอ WebM</p>
+        <a href="/renderer" class="btn btn-primary">เปิด Clip Renderer</a>
+      </article>
+    </section>
 
-  <div class="card">
-    <h2>Clip Renderer</h2>
-    <p>เล่นคลิปจาก clip.json และ blueprint.json</p>
-    <a href="./renderer/" class="btn btn-primary">เปิด Clip Renderer</a>
-  </div>
-
-  <div class="card">
-    <h2>ตัวอย่าง</h2>
-    <p>ดูตัวอย่าง blueprint และ clip ใน repo</p>
-    <a href="https://github.com/protae5544/clip-maker/tree/main/examples" target="_blank" class="btn">ดู examples บน GitHub</a>
-  </div>
+    <div class="links">
+      <a href="https://github.com/protae5544/clip-maker/tree/master/examples" target="_blank" rel="noopener noreferrer" class="btn">ดูตัวอย่างบน GitHub</a>
+    </div>
+  </main>
 </body>
 </html>

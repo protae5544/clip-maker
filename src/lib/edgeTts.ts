@@ -10,6 +10,10 @@ export const OUTPUT_FORMAT = "audio-24khz-48kbitrate-mono-mp3";
 export const AUDIO_DELIM = "Path:audio\r\n";
 export const JSON_XML_DELIM = "\r\n\r\n";
 
+const ENCODER = new TextEncoder();
+const DECODER = new TextDecoder();
+const AUDIO_DELIM_BYTES = ENCODER.encode(AUDIO_DELIM);
+
 const SWAP_FIRST = { swappedWord: 0xef0569fb, swappedSum: 0x76f50f34, swappedProduct: 0xc3efea97 };
 const SWAP_SECOND = { swappedWord: 0xc31713db, swappedSum: 0x1881ce3c, swappedProduct: 0x35bd1ec9 };
 const MIX_FIRST = [0xcf98b111, 0x87085b9f, 0x12ceb96d, 0x257e1d83];
@@ -137,18 +141,15 @@ export async function synthesize(text: string, voice: string, ratePct = 0, timeo
       ws.send(`X-RequestId:${requestId}\r\nContent-Type:application/ssml+xml\r\nPath:ssml${JSON_XML_DELIM}` + ssmlFor(text, voice, ratePct));
     };
     ws.onmessage = (ev) => {
-      const buf = typeof ev.data === "string" ? new TextEncoder().encode(ev.data) : new Uint8Array(ev.data as ArrayBuffer);
-      const head = new TextDecoder().decode(buf.subarray(0, 64));
-      if (head.includes(AUDIO_DELIM)) {
-        const at = indexOfBytes(buf, new TextEncoder().encode(AUDIO_DELIM));
-        if (at >= 0) {
-          const data = buf.subarray(at + AUDIO_DELIM.length);
-          chunks.push(data);
-          total += data.length;
-        }
+      const buf = typeof ev.data === "string" ? ENCODER.encode(ev.data) : new Uint8Array(ev.data as ArrayBuffer);
+      const at = indexOfBytes(buf, AUDIO_DELIM_BYTES);
+      if (at >= 0) {
+        const data = buf.subarray(at + AUDIO_DELIM_BYTES.length);
+        chunks.push(data);
+        total += data.length;
         return;
       }
-      const msg = new TextDecoder().decode(buf);
+      const msg = DECODER.decode(buf);
       if (msg.includes("Path:turn.end")) done();
     };
     ws.onerror = () => done(new Error("เชื่อมต่อ Edge TTS ไม่ได้"));

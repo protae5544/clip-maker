@@ -1,13 +1,15 @@
 {
-  "name": "react-vite-tailwind",
+  "name": "clip-maker",
   "private": true,
-  "version": "0.0.0",
+  "version": "0.1.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "vite build && vite build --config vite.renderer.config.ts",
     "build:renderer": "vite build --config vite.renderer.config.ts",
     "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "bun run test-groq-guard.ts && bun run test-three-axis.ts && bun run test-brief-gate.ts",
     "test:three-axis": "bun run test-three-axis.ts",
     "examples:build": "bun scripts/build-examples.mjs",
     "voice": "python3 scripts/tts.py"

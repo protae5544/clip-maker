@@ -343,19 +343,29 @@ function hushSpeech() {
 
 const TTS_VOICE = "th-TH-NiwatNeural";
 let voiceBusy = false;
-let apiTtsDown: boolean | null = null;
+let apiTtsRetryAt = 0;
+let generatedVoiceUrls: string[] = [];
+
+function revokeGeneratedVoiceUrls() {
+  for (const url of generatedVoiceUrls) URL.revokeObjectURL(url);
+  generatedVoiceUrls = [];
+}
+
 // เซิร์ฟเวอร์ Edge TTS ต้องการ User-Agent ที่มี "Edg/" — เบราว์เซอร์อื่นแก้ header ไม่ได้
 const edgeDirectOk = /Edg\//.test(navigator.userAgent);
 
 async function ttsBlob(text: string, ratePct: number): Promise<Blob> {
-  if (apiTtsDown !== true) {
+  if (Date.now() >= apiTtsRetryAt) {
     try {
       const res = await fetch(`/api/tts?text=${encodeURIComponent(text)}&voice=${encodeURIComponent(TTS_VOICE)}&rate=${ratePct}`);
       const type = res.headers.get("content-type") ?? "";
-      if (res.ok && type.includes("audio")) return res.blob();
-      apiTtsDown = true;
+      if (res.ok && type.includes("audio")) {
+        apiTtsRetryAt = 0;
+        return res.blob();
+      }
+      apiTtsRetryAt = Date.now() + 60_000;
     } catch {
-      apiTtsDown = true;
+      apiTtsRetryAt = Date.now() + 60_000;
     }
   }
   if (edgeDirectOk) {
@@ -418,6 +428,7 @@ async function generateVoice() {
   voiceBusy = true;
   syncVoiceBtn();
   const manifest: VoiceManifest = { clip: c.id, voice: TTS_VOICE, shots: {} };
+  const nextUrls: string[] = [];
   const ctx = new AudioContext();
   try {
     for (let i = 0; i < shots.length; i++) {
@@ -428,13 +439,18 @@ async function generateVoice() {
       const windowSec = end - start;
       setStatus(`กำลังสร้างเสียงช็อต ${i + 1}/${shots.length}…`);
       const { blob, dur } = await fitShotVoice(text, windowSec, ctx);
-      manifest.shots[shot.id] = { url: URL.createObjectURL(blob), duration: dur, start, end };
+      const url = URL.createObjectURL(blob);
+      nextUrls.push(url);
+      manifest.shots[shot.id] = { url, duration: dur, start, end };
       const segs = shot.narration?.segments?.length ? shot.narration.segments : [{ text, startTime: start, endTime: end }];
       shot.narration = { text, segments: scaleSegments(segs, start, windowSec > 0 ? dur / windowSec : 1) };
     }
+    revokeGeneratedVoiceUrls();
+    generatedVoiceUrls = nextUrls;
     voiceManifest = manifest;
     setStatus(`สร้างเสียงพากย์ ${shots.length} ช็อตเสร็จแล้ว กดเล่นหรือบันทึกวิดีโอได้เลย`);
   } catch (err) {
+    for (const url of nextUrls) URL.revokeObjectURL(url);
     setStatus(`สร้างเสียงไม่สำเร็จ: ${err instanceof Error ? err.message : String(err)}`, true);
   } finally {
     await ctx.close().catch(() => {});
@@ -679,6 +695,7 @@ function renderShots() {
 function applyClip(next: Clip | null) {
   clip = next;
   captionLayout = layoutCaptions(next);
+  revokeGeneratedVoiceUrls();
   activeShotId = "";
   activeSegKey = "";
   activeStage = Number.NaN;
@@ -953,6 +970,7 @@ async function buildVoicePcm(c: Clip): Promise<{ left: Float32Array; right: Floa
   let any = false;
   try {
     for (const entry of Object.values(voiceManifest.shots)) {
+      if (exportAbort) return null;
       const src = entry?.url ?? (entry?.file ? `/${entry.file}` : "");
       if (!src) continue;
       try {
@@ -997,7 +1015,7 @@ async function encodeVoiceAudio(
   });
   encoder.configure({ codec: "opus", sampleRate: SR, numberOfChannels: 2, bitrate: 96_000 });
   const CHUNK = 960;
-  for (let off = 0; off < pcm.frames && !failure; off += CHUNK) {
+  for (let off = 0; off < pcm.frames && !failure && !exportAbort; off += CHUNK) {
     const n = Math.min(CHUNK, pcm.frames - off);
     const data = new Float32Array(n * 2);
     data.set(pcm.left.subarray(off, off + n), 0);
@@ -1028,6 +1046,7 @@ async function encodeFrames(enc: EncoderChoice, comp: HTMLCanvasElement, ctx: Ca
   const target = new ArrayBufferTarget();
   recordText.textContent = "กำลังเตรียมเสียงพากย์…";
   const pcm = await buildVoicePcm(c);
+  if (exportAbort) return null;
   const muxer = new Muxer({
     target,
     video: { codec: enc.muxer, width: W, height: H, frameRate: fps },
@@ -1346,6 +1365,7 @@ new ResizeObserver(() => {
 /* ---------- เริ่มทำงาน: รับคลิปจากแท็บสร้างคลิป หรือเปิดตัวอย่าง ---------- */
 
 window.addEventListener("message", (e) => {
+  if (e.origin !== window.location.origin) return;
   const data = e.data as { type?: string; pair?: ClipHandoff } | null;
   if (data?.type === HANDOFF_LOAD && data.pair?.clip && data.pair.blueprint) {
     setBoth(data.pair);
@@ -1356,7 +1376,7 @@ window.addEventListener("message", (e) => {
 function announceReady() {
   if (window.opener) {
     try {
-      window.opener.postMessage({ type: HANDOFF_READY }, "*");
+      window.opener.postMessage({ type: HANDOFF_READY }, window.location.origin);
     } catch {
       // เปิดจากไฟล์หรือไม่มีแท็บต้นทาง
     }
