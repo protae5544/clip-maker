@@ -64,7 +64,7 @@ export function repairSpec(raw: RawBlueprint): { spec: RawBlueprint; notes: stri
     const out: Json = { ...p };
     const size = Array.isArray(out.size) ? out.size.map((n) => num(n)) : null;
     if (size && size.length >= 3) {
-      const s = size.map((n, i) => clamp(n ?? 10, 0.2, 600));
+      const s = size.map((n) => clamp(n ?? 10, 0.2, 600));
       // ถ้าบางด้านเล็กจิ๋วผิดสัดส่วนมากกับด้านอื่น ให้ดันขั้นต่ำแบบนุ่มนวล
       const max = Math.max(...s);
       for (let i = 0; i < 3; i++) if (s[i] < max * 0.015) s[i] = +(max * 0.03).toFixed(2);
