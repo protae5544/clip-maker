@@ -1,0 +1,28 @@
+name: Bump Vite (temp)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  bump:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - run: bun add -d vite@^7.3.8
+      - run: bun run typecheck
+      - run: bun run build
+      - run: bun run test
+      - run: git diff package.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bumped-deps
+          path: |
+            package.json
+            bun.lock
+          retention-days: 1
