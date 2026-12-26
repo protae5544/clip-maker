@@ -23,7 +23,13 @@ function materialOk(material: unknown): boolean {
 }
 
 const isTriple = (v: unknown) => Array.isArray(v) && v.length === 3 && v.every((n) => Number.isFinite(n));
-const isPoint = (v: unknown) => isTriple(v) || (typeof v === "string" && v.trim().length > 0);
+// ต้องรับทุกรูปแบบที่ readPoints ใน engine/blueprint.js แปลงได้ ไม่งั้นโมเดลซ่อมไม่ถูกแล้วรอบกูไม่จบ
+const isPoint = (v: unknown) =>
+  isTriple(v) ||
+  (typeof v === "string" && v.trim().length > 0) ||
+  (Array.isArray(v) && typeof v[0] === "string" && v.length >= 2 && v.length <= 4 && v.slice(1).every((n) => Number.isFinite(n))) ||
+  (isObject(v) && typeof v.at === "string" && (v.off === undefined || isTriple(v.off)));
+const POINT_FORMS = '[x,y,z], "id", "id.face", ["id.face",dx,dy,dz] or {"at":"id","off":[x,y,z]}';
 
 /**
  * ด่านตรวจผลลัพธ์จาก AI ก่อนส่งเข้า prepareBlueprint
@@ -62,14 +68,14 @@ export function specErrors(spec: RawBlueprint): string[] {
   rows(spec.tubes).forEach((t, i) => {
     const at = `tubes[${i}] (${String(t.id ?? "no id")})`;
     if (!Array.isArray(t.points) || t.points.length < 2) errors.push(`${at} needs points with at least 2 entries`);
-    else if (!t.points.every(isPoint)) errors.push(`${at} has a point that is neither [x,y,z] nor "part.face"`);
+    else if (!t.points.every(isPoint)) errors.push(`${at} has a point that is neither ${POINT_FORMS}`);
     if (!materialOk(t.material)) errors.push(`${at} has unknown material "${String(t.material)}"`);
   });
 
   rows(spec.flows).forEach((f, i) => {
     const at = `flows[${i}] (${String(f.name ?? f.along ?? "no name")})`;
     if (f.along !== undefined && typeof f.along !== "string") errors.push(`${at} along must be a tube id string`);
-    if (f.points !== undefined && (!Array.isArray(f.points) || !f.points.every(isPoint))) errors.push(`${at} has bad points`);
+    if (f.points !== undefined && (!Array.isArray(f.points) || !f.points.every(isPoint))) errors.push(`${at} has bad points — use ${POINT_FORMS}`);
     if (f.style !== undefined && f.style !== "droplet" && f.style !== "arrow") errors.push(`${at} style must be "droplet" or "arrow"`);
   });
 

@@ -124,6 +124,29 @@ for (const demo of DEMOS) {
   ok(repairInstruction(errs).includes("FIX THESE"), "repairInstruction ส่งรายการ error กลับให้โมเดล");
 }
 
+// 6b. specErrors: จุดใน tubes/flows/strokes ต้องรับทุกรูปแบบที่ engine อ่านได้
+{
+  const forms = {
+    title: "point forms",
+    parts: [{ id: "tank", type: "tank", radius: 10, height: 20, pos: [0, 0, 0] }],
+    tubes: [{ id: "t", radius: 2, points: [[0, 0, 0], "tank.top", ["tank.right", 0, -4, 0], { at: "tank", off: [0, 2, 0] }] }],
+    flows: [{ style: "arrow", points: ["tank.top", [10, 0, 0], { at: "tank" }] }],
+    strokes: [{ points: [[0, 0, 0], "tank.top"] }],
+  } as unknown as RawBlueprint;
+  const errs = specErrors(forms);
+  ok(errs.length === 0, "specErrors ผ่านจุดทุกรูปแบบที่ engine รองรับ", errs.join(" | "));
+
+  const badForms = {
+    title: "bad points",
+    parts: [{ id: "a", type: "box", pos: [0, 0, 0] }],
+    tubes: [{ id: "t", radius: 2, points: [[0, 0], { x: 0, y: 0, z: 0 }] }],
+    flows: [{ style: "arrow", points: [[0, 0, "x"]] }],
+  } as unknown as RawBlueprint;
+  const errs2 = specErrors(badForms);
+  ok(errs2.some((e) => e.includes("neither")), "จับจุดรูปแบบผิดใน tubes", errs2.join(" | "));
+  ok(errs2.some((e) => e.includes("bad points")), "จับจุดรูปแบบผิดใน flows", errs2.join(" | "));
+}
+
 // 7. ชิ้นที่ลอยแล้วถูกขยับเองต้องปรากฏใน prepared.moves
 {
   const spec = {
