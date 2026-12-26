@@ -115,6 +115,18 @@ export function Workshop(p: Props) {
             </div>
           </div>
           <Toggle checked={o.upright} onChange={(upright) => p.onChange({ upright })}>ตั้งตรงเสมอ ห้าม AI วางเอียง</Toggle>
+          <label className="block">
+            <span className="text-sm text-mute">การปรับขนาด</span>
+            <select
+              value={o.scaleMode}
+              onChange={(e) => p.onChange({ scaleMode: e.target.value === "stretch" ? "stretch" : "uniform" })}
+              disabled={busy}
+              className={cn(fieldClass, "mt-1 min-h-11 sm:min-h-10")}
+            >
+              <option value="uniform">ล็อกสัดส่วน (ย่อขยายเท่ากันทุกด้าน)</option>
+              <option value="stretch">ยืดได้ตามจริง (ปรับความยาวแยกจากหน้าตัด)</option>
+            </select>
+          </label>
         </div>
         <div className="flex flex-col gap-5">
           {rules.length < 3 && (

@@ -19,6 +19,8 @@ export interface ObjectVersion {
   total: number;
 }
 
+export type ScaleMode = "uniform" | "stretch";
+
 export interface SavedObject {
   id: string;
   key: string;
@@ -35,6 +37,10 @@ export interface SavedObject {
   ready: boolean;
   use: "match" | "always" | "off";
   upright: boolean;
+  /** uniform = ล็อกสัดส่วนทุกแกน, stretch = ยืดตามแกนหลักได้ (เช่น ท่อ/เพลา) */
+  scaleMode: ScaleMode;
+  /** คำพ้อง/คำค้นเพิ่ม (ไทย-อังกฤษ) ช่วยให้จับคู่กับบรีฟได้กว้างขึ้น */
+  aliases: string[];
   versions: ObjectVersion[];
 }
 
@@ -54,13 +60,14 @@ export function reviveObject(raw: unknown): SavedObject | null {
     verdicts: isObject(raw.verdicts) ? (raw.verdicts as SavedObject["verdicts"]) : {}, shape,
     size: Array.isArray(raw.size) ? (raw.size as [number, number, number]) : null, photo: String(raw.photo || ""), thumb: String(raw.thumb || ""),
     ready: Boolean(raw.ready && shape), use: raw.use === "always" || raw.use === "off" ? raw.use : "match", upright: raw.upright !== false,
+    scaleMode: raw.scaleMode === "stretch" ? "stretch" : "uniform", aliases: lines(raw.aliases),
     versions: Array.isArray(raw.versions) ? (raw.versions as ObjectVersion[]) : [],
   };
 }
 
 export const blankObject = (patch: Partial<SavedObject> = {}): SavedObject => ({
   id: uid(), key: "", name: "", about: "", must: [], never: [], checks: [], verdicts: {}, shape: null, size: null, photo: "", thumb: "",
-  ready: false, use: "match", upright: true, versions: [], ...patch,
+  ready: false, use: "match", upright: true, scaleMode: "uniform", aliases: [], versions: [], ...patch,
 });
 
 export function loadObjects(): SavedObject[] {
@@ -111,20 +118,70 @@ export const score = (o: SavedObject, results: CheckResult[]) => {
 function nameWords(text: string): string[] {
   const Segmenter = (Intl as unknown as { Segmenter?: new (l: string, o: object) => { segment(s: string): Iterable<{ segment: string; isWordLike?: boolean }> } }).Segmenter;
   const all = Segmenter ? [...new Segmenter("th", { granularity: "word" }).segment(text)].filter((s) => s.isWordLike).map((s) => s.segment) : text.split(/\s+/);
-  return all.map((w) => w.toLowerCase()).filter((w) => w.length > 2);
+  return all.map((w) => w.toLowerCase()).filter((w) => w.length > 1);
 }
 
-/** วัตถุที่ AI ควรรู้จักสำหรับบรีฟนี้: ปักหมุดไว้ หรือชื่อไปตรงกับสิ่งที่บรีฟพูดถึง */
+// คำพ้องไทย-อังกฤษสำหรับชิ้นส่วนที่พบบ่อย เพื่อให้บรีฟจับคู่คลังได้แม้ใช้คนละคำ
+const SYNONYMS: string[][] = [
+  ["ปั๊ม", "pump", "ปั้มน้ำ", "ปั๊มหอยโข่ง"],
+  ["เฟือง", "เกียร์", "gear", "cog", "ฟันเฟือง"],
+  ["มอเตอร์", "motor", "เครื่องยนต์ไฟฟ้า", "electric motor"],
+  ["เบรก", "brake", "ดิสก์เบรก", "คาลิปเปอร์", "caliper", "จานเบรก"],
+  ["วาล์ว", "valve", "ลิ้น"],
+  ["ถัง", "tank", "อ่าง", "reservoir"],
+  ["ท่อ", "pipe", "tube", "สายท่อ", "ท่อยาง", "hose"],
+  ["เพลา", "shaft", "แกน", "axle"],
+  ["ใบพัด", "impeller", "fan", "propeller"],
+  ["พัดลม", "fan", "blower"],
+  ["ลูกปืน", "bearing"],
+  ["โซ่", "chain"],
+  ["ล้อ", "wheel"],
+  ["สายพาน", "belt"],
+  ["น็อต", "bolt", "สกรู", "screw"],
+  ["สปริง", "spring"],
+  ["กระบอก", "cylinder", "piston", "ลูกสูบ"],
+  ["โครง", "frame", "housing", "case", "เสื้อ"],
+  ["คัปปลิง", "coupling"],
+  ["ข้อต่อ", "joint", "connector"],
+  ["เทอร์ไบน์", "turbine"],
+  ["พัดลมระบายความร้อน", "radiator", "ฮีตซิงก์", "heatsink"],
+];
+
+function aliasKeys(o: SavedObject): string[] {
+  const keys = [o.name, o.key, o.about, ...o.aliases].map((s) => s.toLowerCase().trim()).filter(Boolean);
+  const words = keys.flatMap(nameWords);
+  const extra = new Set<string>();
+  for (const k of keys) {
+    for (const group of SYNONYMS) if (group.some((w) => k.includes(w))) group.forEach((w) => extra.add(w));
+  }
+  for (const w of words) {
+    for (const group of SYNONYMS) if (group.includes(w)) group.forEach((x) => extra.add(x));
+  }
+  return [...new Set([...keys, ...words, ...extra])].filter((s) => s.length > 1);
+}
+
+/** วัตถุที่ AI ควรรู้จักสำหรับบรีฟนี้: ปักหมุดไว้ หรือชื่อ/คำพ้องไปตรงกับสิ่งที่บรีฟพูดถึง */
 export function matchObjects(items: SavedObject[], brief: string): SavedObject[] {
   const text = brief.toLowerCase();
+  const textWords = new Set(nameWords(brief));
   const fits = (o: SavedObject) => {
     if (o.use === "always") return true;
     if (o.use === "off" || !o.name.trim()) return false;
-    if (text.includes(o.name.trim().toLowerCase())) return true;
-    const words = nameWords(o.name);
-    return words.length > 0 && words.filter((w) => text.includes(w)).length / words.length >= 0.6;
+    const keys = aliasKeys(o);
+    if (keys.some((k) => k.length > 2 && text.includes(k))) return true;
+    const words = nameWords([o.name, ...o.aliases].join(" "));
+    if (!words.length) return false;
+    const hit = words.filter((w) => text.includes(w) || textWords.has(w) || SYNONYMS.some((g) => g.includes(w) && g.some((x) => text.includes(x))));
+    return hit.length / words.length >= 0.5;
   };
-  return items.filter((o) => (o.ready || rulesOf(o).length > 0) && fits(o)).slice(0, 6);
+  return items.filter((o) => (o.ready || rulesOf(o).length > 0) && fits(o)).slice(0, 8);
+}
+
+/** รวมคลังตั้งต้นเข้ากับของผู้ใช้ (ไม่ทับของผู้ใช้ที่มี key เดียวกัน) */
+export function mergeStarterObjects(items: SavedObject[], starters: SavedObject[]): SavedObject[] {
+  const have = new Set(items.map((o) => o.key.toLowerCase()));
+  const extra = starters.filter((o) => !have.has(o.key.toLowerCase()));
+  return extra.length ? [...items, ...extra] : items;
 }
 
 export function objectsForPrompt(items: SavedObject[]): string {
@@ -134,8 +191,13 @@ export function objectsForPrompt(items: SavedObject[]): string {
   const out: string[] = [];
   if (ready.length) {
     out.push(`SAVED OBJECTS. Shapes the client has verified. Place them with {"id":"...","type":"object","object":"KEY","height":n} plus on/at/pos, rot[0,deg,0], repeat, label.
-Never rebuild one from primitives, never add parts that alter it, never use it for anything other than what it is. Only height changes its size; proportions, colours and upright stance are locked.
-${ready.map((o) => `- KEY ${o.key} = "${o.name}"${o.about ? ` (${o.about})` : ""}, natural size ${(o.size ?? [0, 0, 0]).map(Math.round).join("x")} (w x h x d), front faces +z.${rules(o)}`).join("\n")}`);
+Never rebuild one from primitives, never add parts that alter it, never use it for anything other than what it is.
+For uniform objects only height changes size and proportions are locked. For stretch objects you may also set length (or width/depth) to stretch along that axis while keeping the cross-section proportion.
+${ready.map((o) => {
+  const size = (o.size ?? [0, 0, 0]).map(Math.round).join("x");
+  const scale = o.scaleMode === "stretch" ? "stretchable (length can differ from cross-section)" : "uniform (proportions locked)";
+  return `- KEY ${o.key} = "${o.name}"${o.about ? ` (${o.about})` : ""}, natural size ${size} (w x h x d), ${scale}, front faces +z.${rules(o)}`;
+}).join("\n")}`);
   }
   if (notes.length) out.push(`SHAPE RULES. These things have no saved shape yet; if you draw them, obey the rules exactly.\n${notes.map((o) => `- "${o.name}"${o.about ? ` (${o.about})` : ""}.${rules(o)}`).join("\n")}`);
   return out.join("\n\n");
@@ -170,5 +232,11 @@ export function embedObjects(raw: RawBlueprint, items: SavedObject[], offered: S
   const used = usedObjects(spec, items).filter((o) => o.shape);
   if (!used.length) return spec;
   const kept = isObject(spec.objects) ? spec.objects : {};
-  return { ...spec, objects: { ...kept, ...Object.fromEntries(used.map((o) => [o.key, { name: o.name, upright: o.upright, ...o.shape }])) } };
+  return {
+    ...spec,
+    objects: {
+      ...kept,
+      ...Object.fromEntries(used.map((o) => [o.key, { name: o.name, upright: o.upright, stretch: o.scaleMode === "stretch", scaleMode: o.scaleMode, ...o.shape }])),
+    },
+  };
 }

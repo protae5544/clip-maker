@@ -233,26 +233,47 @@ function worldBox(p, seat) {
 
 const axisGap = (a, b, k) => Math.max(a.min[k] - b.max[k], b.min[k] - a.max[k]);
 
-// ประกอบวัตถุจากคลังเป็นชิ้นเดียว: ย่อขยายเท่ากันทุกแกนเท่านั้น สัดส่วนที่ยืนยันไว้จึงไม่เพี้ยน
+// ประกอบวัตถุจากคลังเป็นชิ้นเดียว: ค่าเริ่มต้นล็อกสัดส่วนทุกแกน
+// ถ้าวัตถุกำหนด stretch/scaleMode=stretch จะยืดแกนหลักได้ (เช่น ท่อ/เพลา) โดยคงสัดส่วนหน้าตัด
 function objectKit(def, p, view, depth) {
   const inner = prepareBlueprint({ parts: def.parts, tubes: def.tubes, strokes: def.strokes, objects: def.objects }, view, depth + 1);
   const size = inner.box.getSize(new THREE.Vector3()), c = inner.box.getCenter(new THREE.Vector3());
-  const want = p.src.height ?? (Array.isArray(p.src.size) ? p.src.size[1] : undefined);
-  const s = clamp(want !== undefined ? num(want, size.y) / (size.y || 1) : num(p.src.scale, 1), 0.04, 12);
-  const fit = new THREE.Matrix4().makeScale(s, s, s).multiply(new THREE.Matrix4().makeTranslation(-c.x, -c.y, -c.z));
+  const wantH = p.src.height ?? (Array.isArray(p.src.size) ? p.src.size[1] : undefined);
+  const base = clamp(wantH !== undefined ? num(wantH, size.y) / (size.y || 1) : num(p.src.scale, 1), 0.04, 12);
+  let sx = base, sy = base, sz = base;
+  const stretch = def.stretch === true || def.scaleMode === 'stretch' || def.stretch === 'y' || def.stretch === 'x' || def.stretch === 'z';
+  if (stretch) {
+    const axis = typeof def.stretch === 'string' && ['x', 'y', 'z'].includes(def.stretch) ? def.stretch : (def.stretchAxis || 'y');
+    const dims = { x: size.x || 1, y: size.y || 1, z: size.z || 1 };
+    const rawSize = Array.isArray(p.src.size) ? p.src.size : [];
+    const want = {
+      x: p.src.width ?? rawSize[0],
+      y: p.src.height ?? rawSize[1],
+      z: p.src.depth ?? p.src.length ?? rawSize[2],
+    };
+    // แกนยืด (เช่น ความยาวท่อ/เพลา) ปรับได้อิสระ หน้าตัดล็อกสัดส่วนตามฐาน
+    const axisWant = axis === 'x' ? want.x : axis === 'z' ? (p.src.length ?? want.z) : (p.src.length ?? want.y);
+    const cross = clamp(base, 0.04, 12);
+    const along = clamp(num(axisWant, dims[axis] * cross) / dims[axis], 0.04, 12);
+    sx = axis === 'x' ? along : cross;
+    sy = axis === 'y' ? along : cross;
+    sz = axis === 'z' ? along : cross;
+  }
+  const fit = new THREE.Matrix4().makeScale(sx, sy, sz).multiply(new THREE.Matrix4().makeTranslation(-c.x, -c.y, -c.z));
   const kit = new Kit(view);
   for (const q of inner.parts) {
     for (const M of q.instances) {
-      const F = fit.clone().multiply(M), base = kit.movers.length;
+      const F = fit.clone().multiply(M), baseN = kit.movers.length;
       q.kit.movers.forEach((mv) => kit.movers.push({ ...mv, frame: mv.frame ? F.clone().multiply(mv.frame) : F }));
-      q.kit.items.forEach((it) => kit.items.push({ ...it, m: it.g < 0 ? F.clone().multiply(it.m) : it.m, g: it.g < 0 ? -1 : base + it.g }));
-      q.kit.strokes.forEach((l) => kit.strokes.push({ ...l, pts: l.g < 0 ? l.pts.map((v) => v.clone().applyMatrix4(F)) : l.pts, g: l.g < 0 ? -1 : base + l.g }));
+      q.kit.items.forEach((it) => kit.items.push({ ...it, m: it.g < 0 ? F.clone().multiply(it.m) : it.m, g: it.g < 0 ? -1 : baseN + it.g }));
+      q.kit.strokes.forEach((l) => kit.strokes.push({ ...l, pts: l.g < 0 ? l.pts.map((v) => v.clone().applyMatrix4(F)) : l.pts, g: l.g < 0 ? -1 : baseN + l.g }));
       q.kit.axes.forEach(([a, b]) => kit.axes.push([a.clone().applyMatrix4(F), b.clone().applyMatrix4(F)]));
     }
   }
   inner.strokes.forEach((l) => kit.strokes.push({ pts: l.pts.map((v) => v.clone().applyMatrix4(fit)), w: 0.8, g: -1 }));
-  size.multiplyScalar(s / 2);
-  kit.extent = new THREE.Box3(size.clone().negate(), size);
+  const ext = size.clone();
+  ext.x *= sx / 2; ext.y *= sy / 2; ext.z *= sz / 2;
+  kit.extent = new THREE.Box3(ext.clone().negate(), ext);
   return kit;
 }
 
