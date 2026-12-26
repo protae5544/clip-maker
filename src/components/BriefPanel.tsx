@@ -57,14 +57,14 @@ const Row = ({ children }: { children: ReactNode }) => <div className="flex flex
 
 export function BriefPanel(p: Props) {
   return (
-    <Panel title="สั่งวาดจากบรีฟ">
+    <Panel title="สร้างจากบรีฟ">
       <form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); p.onDraw(); }}>
         <Row>
           <label htmlFor="brief" className="text-sm text-mute">อยากให้อธิบายระบบอะไร</label>
           <textarea
             id="brief" value={p.brief} onChange={(e) => p.onBrief(e.target.value)} rows={5}
             onKeyDown={(e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && !p.busy) p.onDraw(); }}
-            placeholder="เลือกตัวอย่างหรือวัตถุในคลังก่อน แล้วอธิบายเพิ่ม เช่น เบรกมอเตอร์ไซค์: ก้านเบรก สายน้ำมัน คาลิปเปอร์ จานดิส (สร้างได้เฉพาะของที่มี นอกนั้นระบบจดลง wishlist ให้)"
+            placeholder="พิมพ์สิ่งที่อยากให้เห็น เช่น ระบบเบรกมอเตอร์ไซค์: ก้านเบรก สายน้ำมัน คาลิปเปอร์ จานดิส แสดงลำดับการทำงานทีละขั้น"
             className={cn(fieldClass, "resize-y leading-relaxed")}
           />
         </Row>
@@ -80,8 +80,17 @@ export function BriefPanel(p: Props) {
           </div>
         )}
 
+        <div className="flex gap-2">
+          {p.busy ? (
+            <Button className="flex-1" onClick={p.onCancel}>หยุด</Button>
+          ) : (
+            <Button tone="primary" type="submit" className="flex-1">สร้าง</Button>
+          )}
+          <Button onClick={p.onClear} disabled={p.busy}>ล้างฉาก</Button>
+        </div>
+
         <Row>
-          <span className="text-sm text-mute" id="demo-label">เปิดตัวอย่างดูก่อนได้ ไม่ใช้ API</span>
+          <span className="text-sm text-mute" id="demo-label">หรือเลือกตัวอย่างเพื่อเริ่มต้น (ไม่ใช้ API)</span>
           <div className="grid grid-cols-2 gap-2" role="group" aria-labelledby="demo-label">
             {DEMOS.map((d) => (
               <Button key={d.id} compact aria-pressed={p.activeDemo === d.id} onClick={() => p.onDemo(d)} className={cn("justify-start", p.activeDemo === d.id && "border-paper/70 bg-raise")}>
@@ -90,21 +99,6 @@ export function BriefPanel(p: Props) {
             ))}
           </div>
         </Row>
-
-        <Row>
-          <span className="text-sm text-mute">ระดับฝีมือ</span>
-          <Segmented label="ระดับฝีมือ" name="craft" value={p.level} options={LEVELS} onChange={p.onLevel} />
-          <p className="text-sm text-mute">{CRAFT[p.level].hint}</p>
-        </Row>
-
-        <div className="flex gap-2">
-          {p.busy ? (
-            <Button className="flex-1" onClick={p.onCancel}>หยุดวาด</Button>
-          ) : (
-            <Button tone="primary" type="submit" className="flex-1">{p.mode === "line" ? "วาดลายเส้นจากบรีฟ" : "วาดจากบรีฟ"}</Button>
-          )}
-          <Button onClick={p.onClear} disabled={p.busy}>ล้างฉาก</Button>
-        </div>
       </form>
 
       {p.steps && (
@@ -136,8 +130,13 @@ export function BriefPanel(p: Props) {
       )}
 
       <details className="border-t border-line pt-3">
-        <summary className="py-2.5 text-sm sm:py-1 text-mute hover:text-ink">โมเดลและขั้นตอนของ AI</summary>
+        <summary className="py-2.5 text-sm sm:py-1 text-mute hover:text-ink">ตั้งค่าขั้นสูง (ไม่จำเป็น)</summary>
         <div className="mt-3 flex flex-col gap-4">
+          <Row>
+            <span className="text-sm text-mute">ระดับฝีมือ</span>
+            <Segmented label="ระดับฝีมือ" name="craft" value={p.level} options={LEVELS} onChange={p.onLevel} />
+            <p className="text-sm text-mute">{CRAFT[p.level].hint}</p>
+          </Row>
           <Segmented
             label="โหมดประมวลผล" name="workflow" value={p.models.workflow} onChange={(workflow) => p.onModels({ workflow })}
             options={[{ value: "dual", text: "สองโมเดลแบ่งงาน" }, { value: "single", text: "โมเดลเดียว" }]}
