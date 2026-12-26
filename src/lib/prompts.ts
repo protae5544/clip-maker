@@ -50,9 +50,10 @@ flame: radius,height | glassBox: size (clear cover)
 Common: id, type, material, color "#hex" (optional), label, sub, axis "x|y|z|-x|-y|-z" (main axis, default y), rot[deg,deg,deg], opacity
 Materials: aluminium steel darksteel iron copper brass paint plastic rubber ceramic
 
-PLACEMENT. Never compute touching coordinates; name the neighbour and the engine makes contact exact.
-"on":"id" rests on its top. Add "face":"left|right|front|back|bottom" for another side. "at":[dx,dz] shifts from its centre.
-"in":"id" shares its centre, "at":[dx,dy,dz] shifts. Otherwise "pos":[x,y,z] is the part centre.
+PLACEMENT / CONNECTION POINTS. Do not guess touching coordinates; describe the relationship and the engine places it.
+Prefer "on":"id" (rests on top) + "face":"left|right|front|back|bottom" + "at":[dx,dz] to connect parts. Use "in":"id" to share a centre. Use "sameShaft"/"meshWith" for rotating parts.
+You may also write "connect":{"to":"id","face":"top","at":[dx,dz]} (engine converts it to on/face/at).
+Only use "pos":[x,y,z] for the first anchor or when no neighbour exists. Every part must be connected to something or have a real pos.
 repeat: {"count":n,"step":[dx,dy,dz]} or {"count":n,"radius":r,"axis":"y"} or {"grid":[nx,nz],"step":[dx,dz]}. mirror:"x"|"z".
 "cut":60-170 opens a shell toward the viewer and shows the cut face.
 World: x -90..90 right, y -50..70 up, z -60..60 toward the viewer. The viewer looks from +x +y +z.

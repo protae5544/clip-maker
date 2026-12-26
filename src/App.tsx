@@ -18,9 +18,11 @@ import { DEMOS, type Demo, type RawBlueprint } from "./lib/demos";
 import { fileName, saveBlob } from "./lib/files";
 import { canSee, drawFromBrief, GROQ_ENDPOINT, reviseBlueprint, StudioError, type Credentials, type StepId } from "./lib/groq";
 import { composeLook } from "./lib/look";
+import { repairSpec } from "./lib/qualityGate";
 import {
-  blankObject, embedObjects, freeKey, loadObjects, matchObjects, objectsForPrompt, reviveObject, stamp, storeObjects, usedObjects, type ObjectShape, type SavedObject,
+  blankObject, embedObjects, freeKey, loadObjects, matchObjects, mergeStarterObjects, objectsForPrompt, reviveObject, stamp, storeObjects, usedObjects, type ObjectShape, type SavedObject,
 } from "./lib/objects";
+import { STARTER_OBJECTS } from "./lib/starterObjects";
 import { CRAFT, type CraftLevel } from "./lib/prompts";
 import { draftRules, sculptObject } from "./lib/sculpt";
 import { runChecks } from "./lib/shapeChecks";
@@ -79,7 +81,7 @@ export default function App() {
   const [steps, setSteps] = useState<Steps | null>(null);
   const [error, setError] = useState("");
   const [job, setJob] = useState<"" | "draw" | "revise" | "sculpt">("");
-  const [objects, setObjects] = useState<SavedObject[]>(loadObjects);
+  const [objects, setObjects] = useState<SavedObject[]>(() => mergeStarterObjects(loadObjects(), STARTER_OBJECTS));
   const [workshop, setWorkshop] = useState<string | null>(null);
   const [picking, setPicking] = useState<string[] | null>(null);
   const [forge, setForge] = useState({ note: "", error: "" });
@@ -238,7 +240,8 @@ export default function App() {
         ...access(), brief: text, level, mode: view.mode, workflow: models.workflow, planner: models.planner, drafter: models.drafter, single: models.single, saved: objectsForPrompt(helpers),
         reference: chosen ? { title: chosen.title, spec: chosen.spec } : null, signal: controller.signal, report,
       });
-      const spec = embedObjects(made.spec, objects, helpers), used = usedObjects(spec, objects);
+      const fixed = repairSpec(made.spec).spec;
+      const spec = embedObjects(fixed, objects, helpers), used = usedObjects(spec, objects);
       setWorkshop(null);
       setSource({ spec, author: made.author, tag: `วาดโดย ${made.author}${chosen ? ` ต่อยอดจาก "${chosen.title}"` : ""}`, demo: "", unused: helpers.filter((o) => o.ready && !used.includes(o)) });
       setCache((items) => addToCache(items, text, spec, made.pipeline));
@@ -275,7 +278,9 @@ export default function App() {
         ...access(), spec: source.spec, mode: view.mode, model, instruction: order, saved: objectsForPrompt(known), maxTokens: craft.reviewTokens || 2600, effort: craft.effort, signal: controller.signal,
         onNote: (note) => setRevise({ note, error: "" }),
       });
-      const name = model.split("/").pop() ?? model, spec = embedObjects(revised, objects, known), used = usedObjects(spec, objects);
+      const name = model.split("/").pop() ?? model;
+      const fixed = repairSpec(revised).spec;
+      const spec = embedObjects(fixed, objects, known), used = usedObjects(spec, objects);
       setSource({ spec, author: source.author || name, tag: `แก้แบบโดย ${name}`, demo: "", unused: forgotten.filter((o) => !used.includes(o)) });
       setCache((items) => addToCache(items, instruction ? `${brief.trim() || spec.title} (แก้: ${instruction})` : brief.trim() || String(spec.title), spec, `Revise (${name})`));
       setRevise({ note: instruction ? "แก้ตามที่สั่งแล้ว และเก็บเข้าคลังให้แล้ว" : "เก็บงานแล้ว และบันทึกเข้าคลังให้แล้ว", error: "" });
@@ -393,7 +398,7 @@ export default function App() {
     const got = salvageJson(text);
     if (!got) return "อ่าน JSON ไม่ได้ ตรวจว่าคัดลอกมาครบตั้งแต่ { ตัวแรกถึง } ตัวสุดท้าย";
     if (!["parts", "tubes", "strokes", "flows"].some((k) => Array.isArray(got.json[k]) && (got.json[k] as unknown[]).length)) return "JSON นี้ไม่มีรายการชิ้นส่วน (parts) ให้วาด";
-    const spec = got.json as RawBlueprint;
+    const spec = repairSpec(got.json as RawBlueprint).spec;
     setCache((items) => addToCache(items, String(spec.title ?? ""), spec, "นำเข้า JSON"));
     setWorkshop(null);
     setSource({ spec, author: "นำเข้าจาก JSON", tag: "นำเข้าจาก JSON", demo: "" });
