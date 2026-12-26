@@ -738,7 +738,28 @@ const LIBRARY = {
   },
 
   // วัตถุจากคลังวัตถุดิบ: ตัวแปลแบบเป็นผู้ประกอบชิ้นย่อยให้
-  object() {}
+  object() {},
+
+  // ชิ้นจากไฟล์ OBJ ที่นำเข้า: ผิวเป็นสามเหลี่ยมสำเร็จรูป วางรอบจุดหมุน (pivot) ของตัวเอง
+  meshPart(k, p) {
+    const m = p.mesh;
+    const style = k.style(p, p.material || 'steel');
+    if (!m || !Array.isArray(m.positions) || m.positions.length < 9) {
+      k.box(12, 12, 12, style, { round: 1 });
+      return;
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(m.positions, 3));
+    if (Array.isArray(m.normals) && m.normals.length === m.positions.length) geo.setAttribute('normal', new THREE.Float32BufferAttribute(m.normals, 3));
+    else geo.computeVertexNormals();
+    if (Array.isArray(m.indices) && m.indices.length) geo.setIndex(m.indices);
+    const solid = bareGeometry(geo);
+    const lineGeo = bareGeometry(geo.clone());
+    const draw = () => k.mesh(solid, lineGeo, style, {});
+    const speed = p.spinSpeed || 0;
+    if (speed) k.spin({ axis: p.spinAxis || 'y', speed, phase: p.phase || 0 }, draw);
+    else draw();
+  }
 };
 
 // ค่าเริ่มต้นและชนิดของพารามิเตอร์: native = แกนหลักตามธรรมชาติของชิ้น
@@ -772,7 +793,8 @@ export const PART_DEFAULTS = {
   flame: { radius: 7, height: 22, native: 'y' },
   pipe: { radius: 2.2 },
   svgPart: { depth: 10 },
-  object: {}
+  object: {},
+  meshPart: { native: 'y' }
 };
 
 export function buildPart(kit, p) {

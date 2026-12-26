@@ -3,7 +3,7 @@
  * Flow: บรีฟ+ภาพ → blueprint → คลิป
  */
 
-import type { RawBlueprint } from './blueprint-schema';
+import type { RawBlueprint, RawPart } from './blueprint-schema';
 
 /**
  * ภาพ reference ที่ใช้เป็นตัวอย่าง
@@ -22,6 +22,8 @@ export interface ClipBrief {
   description: string; // คำอธิบายสิ่งที่ต้องการแสดง (ภาษาไทย)
   referenceImages: ReferenceImage[]; // ภาพ reference 1 ภาพขึ้น
   requiredParts?: string[]; // รายการชิ้นส่วนที่ต้องมี (ถ้ารู้)
+  /** ชิ้นส่วนที่แยกจากโมเดลนำเข้า (OBJ) แล้ว — ถ้ามี ระบบใช้ชิ้นเหล่านี้เป็นตัวแบบแทนการสร้างกล่องสมมติ */
+  importedParts?: RawPart[];
   style?: "technical" | "illustration" | "schematic"; // สไตล์การแสดง
   targetAudience?: "general" | "technical" | "educational"; // กลุ่มผู้ชม
 }

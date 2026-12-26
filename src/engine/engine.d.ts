@@ -13,6 +13,17 @@ export interface ViewState {
   speed: number;
   playing: boolean;
   author: string;
+  /** ระดับระเบิดชิ้นส่วน 0..1 (แยกชิ้นออกจากกันจากจุดกึ่งกลางแบบ) */
+  explode?: number;
+}
+
+export interface PartAction {
+  part: string;
+  action: "spin" | "hide" | "show" | "highlight" | "unhighlight" | "explode" | "opacity" | "focus";
+  axis?: "x" | "y" | "z";
+  speed?: number;
+  value?: number;
+  color?: string;
 }
 
 export interface PreparedNote {
@@ -32,6 +43,14 @@ export interface PreparedPart {
   label: string;
   box: { min: Point3; max: Point3 };
   instances: unknown[];
+  hidden?: boolean;
+  highlight?: string;
+  pivot?: [number, number, number];
+  pivotWorld?: [number, number, number];
+  explodeDir?: [number, number, number];
+  explodeDist?: number;
+  spinAxis?: string;
+  spinSpeed?: number;
   [param: string]: unknown;
 }
 
@@ -39,7 +58,8 @@ export interface Prepared {
   title: string;
   notes: PreparedNote[];
   labels: { title: string; sub: string; part: string | null }[];
-  stages: { name: string; desc: string; focus: string[] }[];
+  stages: { name: string; desc: string; focus: string[]; actions?: PartAction[] }[];
+  explode?: number;
   parts: PreparedPart[];
   box: { min: Point3; max: Point3 };
   issues: { id: string; code: string; en: string }[];
@@ -63,6 +83,8 @@ export interface Engine {
   resetCamera(): void;
   /** ตรึงนาฬิกาไว้ที่เวลาไทม์ไลน์ (วินาที) — null = เดินตามเวลาจริง */
   setClock(seconds: number | null): void;
+  /** ทดสอบหมุนชิ้นเดียวรอบจุดหมุนของตัวเอง; spec=null หยุดและคืนตำแหน่งเดิม */
+  setTestSpin(partId: string, spec: { axis: "x" | "y" | "z"; speed: number } | null): void;
   /** ตั้งกล้องจากภายนอก ยกเลิก tween เดิม */
   setCamera(position: [number, number, number], target: [number, number, number]): void;
   /** กรอบภาพมาตรฐานของขั้นตอน (pos/target ในพิกัดโลก) */

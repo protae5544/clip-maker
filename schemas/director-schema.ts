@@ -2,6 +2,8 @@
  * Schema สำหรับ "ผู้กำกับคลิป" (director pipeline)
  * Flow: เขียนบท → สตอรี่บอร์ด → วาง routine → ผลิตคลิป
  */
+import type { PartAction } from "./blueprint-schema";
+export type { PartAction };
 
 /**
  * บทพูดแบ่งฉาก (Script)
@@ -63,6 +65,8 @@ export interface VisualSpec {
   action: string; // การกระทำ (เช่น "หมุน", "ขับ")
   style: "technical" | "illustration" | "schematic"; // สไตล์
   focus: string[]; // จุดโฟกัส (รายการชิ้นส่วน)
+  /** คำสั่งรายชิ้นในช็อตนี้: หมุนเฉพาะใบพัด, ซ่อนเสื้อปั๊ม, ไฮไลต์, ระเบิดชิ้นตามจังหวะพากย์ */
+  actions?: PartAction[];
 }
 
 /**

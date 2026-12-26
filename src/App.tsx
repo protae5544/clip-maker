@@ -23,6 +23,7 @@ import {
   blankObject, embedObjects, freeKey, loadObjects, matchObjects, mergeStarterObjects, objectsForPrompt, reviveObject, stamp, storeObjects, usedObjects, type ObjectShape, type SavedObject,
 } from "./lib/objects";
 import { STARTER_OBJECTS } from "./lib/starterObjects";
+import { filesToObjShape, isObjFile } from "./lib/objImport";
 import { CRAFT, type CraftLevel } from "./lib/prompts";
 import { draftRules, sculptObject } from "./lib/sculpt";
 import { runChecks } from "./lib/shapeChecks";
@@ -38,7 +39,7 @@ interface Source {
 }
 
 const VIEW: ViewState = {
-  mode: "line", paper: "ink", weight: 1, hatch: true, spot: true, xray: false, labels: true, parallel: false, speed: 1, playing: true, author: "",
+  mode: "line", paper: "ink", weight: 1, hatch: true, spot: true, xray: false, labels: true, parallel: false, speed: 1, playing: true, author: "", explode: 0,
 };
 const MODELS: ModelSettings = {
   workflow: "dual", planner: "openai/gpt-oss-120b", drafter: "qwen/qwen3.8-27b", single: "openai/gpt-oss-120b", autoCache: true,
@@ -50,7 +51,7 @@ function readPrefs(): { view: ViewState; models: ModelSettings; level: CraftLeve
   try {
     const saved = JSON.parse(localStorage.getItem(PREFS) ?? "{}");
     return {
-      view: { ...VIEW, ...saved.view, playing: true, author: "", xray: false },
+      view: { ...VIEW, ...saved.view, playing: true, author: "", xray: false, explode: 0 },
       models: { ...MODELS, ...saved.models },
       level: saved.level in CRAFT ? saved.level : "fine",
     };
@@ -85,6 +86,8 @@ export default function App() {
   const [workshop, setWorkshop] = useState<string | null>(null);
   const [picking, setPicking] = useState<string[] | null>(null);
   const [forge, setForge] = useState({ note: "", error: "" });
+  const [explode, setExplode] = useState(0);
+  const testSpinId = useRef("");
   const [stockProblem, setStockProblem] = useState("");
   const [revise, setRevise] = useState({ note: "", error: "" });
   const [failure, setFailure] = useState("");
@@ -155,6 +158,13 @@ export default function App() {
     setStockProblem(storeObjects(objects) ? "" : "พื้นที่เก็บของเบราว์เซอร์เต็มหรือถูกปิดไว้ คลังจะหายเมื่อปิดแท็บ กดสำรองคลังเป็นไฟล์ไว้ก่อน");
   }, [objects]);
   useEffect(() => { engine.current?.set(view); }, [view]);
+  // ระเบิดชิ้น/หมุนทดสอบเป็นสถานะชั่วคราวของโต๊ะปั้น: เปิดวัตถุใหม่หรือกลับไปแบบหลักให้คืนเป็นปกติ
+  useEffect(() => {
+    setExplode(0);
+    engine.current?.set({ explode: 0 });
+    if (testSpinId.current) engine.current?.setTestSpin(testSpinId.current, null);
+    testSpinId.current = "";
+  }, [workshop]);
   useEffect(() => { engine.current?.setStage(stage); }, [stage]);
   useEffect(() => { storeCache(cache); }, [cache]);
   useEffect(() => {
@@ -314,6 +324,27 @@ export default function App() {
     setPicking(null);
   };
 
+  const importObjFilesAsNew = async (files: File[]) => {
+    const objFiles = files.filter(isObjFile);
+    if (!objFiles.length) return;
+    try {
+      const got = await filesToObjShape(objFiles);
+      const o = blankObject({
+        name: got.suggestedName,
+        shape: got.shape,
+        size: got.size,
+        versions: [{ id: "v1", shape: got.shape, note: "นำเข้า OBJ", at: stamp(), passed: 0, total: 0 }],
+      });
+      o.key = freeKey(o.key, o.name, objects, o.id);
+      setObjects((items) => [o, ...items]);
+      setWorkshop(o.id);
+      setForge({ note: `นำเข้า OBJ แล้ว แยกได้ ${got.partCount} ชิ้น ตั้งชื่อไทยที่รายการชิ้นส่วน แล้วกดยืนยันรูปทรงเพื่อใช้ซ้ำในคลิปถัดไป`, error: "" });
+      reveal();
+    } catch (err) {
+      setStockProblem(err instanceof Error ? err.message : "นำเข้า OBJ ไม่สำเร็จ");
+    }
+  };
+
   const keepSvg = () => {
     try {
       const parts = svgToParts(svg.text, svg.depth, svg.material);
@@ -412,7 +443,17 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-dvh">
+    <div
+      className="min-h-dvh"
+      onDragOver={(e) => { if ([...e.dataTransfer.types].includes("Files")) e.preventDefault(); }}
+      onDrop={(e) => {
+        // ลากไฟล์ OBJ/MTL มาทั้งหน้า: ถ้ากำลังปั้นวัตถุอยู่ โซนนำเข้าใน Workshop จัดการเอง
+        const files = [...e.dataTransfer.files].filter(isObjFile);
+        if (!files.length || workshop) return;
+        e.preventDefault();
+        void importObjFilesAsNew(files);
+      }}
+    >
       <Header credentials={credentials} onChange={setCredentials} keyInput={keyInput} open={apiOpen} onOpen={setApiOpen} />
       <main className="mx-auto grid max-w-[1720px] gap-4 p-3 sm:p-4 lg:grid-cols-[minmax(340px,392px)_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:gap-5 lg:p-5">
         <div className={cn("flex min-w-0 flex-col gap-4 lg:order-none lg:row-span-2", target ? "order-3" : "order-2")}>
@@ -445,7 +486,14 @@ export default function App() {
         <div className={cn("flex min-w-0 flex-col gap-4 lg:order-none", target ? "order-2" : "order-3")}>
           {target && (
             <Workshop
-              key={target.id} object={target} results={results} busy={job !== ""} note={forge.note} error={forge.error} sees={canSee(sculptModel)} onChange={(patch) => patchObject(target.id, patch.ready && !target.key ? { ...patch, key: freeKey("", target.name, objects, target.id) } : patch)}
+              key={target.id} object={target} results={results} busy={job !== ""} note={forge.note} error={forge.error} sees={canSee(sculptModel)} explode={explode}
+              onExplodeChange={(v) => { setExplode(v); engine.current?.set({ explode: v }); }}
+              onTestSpin={(partId, spec) => {
+                if (testSpinId.current && testSpinId.current !== partId) engine.current?.setTestSpin(testSpinId.current, null);
+                testSpinId.current = spec ? partId : "";
+                engine.current?.setTestSpin(partId, spec);
+              }}
+              onChange={(patch) => patchObject(target.id, patch.ready && !target.key ? { ...patch, key: freeKey("", target.name, objects, target.id) } : patch)}
               onSculpt={() => void sculpt()} onSuggest={() => void suggestRules()} onStop={() => abort.current?.abort()} onClose={() => setWorkshop(null)}
               onRestore={(v) => patchObject(target.id, { shape: v.shape, verdicts: {}, ready: false })}
               onDelete={() => { setObjects((items) => items.filter((o) => o.id !== target.id)); setWorkshop(null); }}

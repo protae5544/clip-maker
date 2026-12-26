@@ -43,17 +43,20 @@ export function validateBlueprint(blueprint: RawBlueprint): ValidationResult {
     warnings.push('Blueprint ไม่มี parts');
   }
 
+  const partIds = new Set<string>();
   // เช็คแต่ละ part
   parts.forEach((part: any, i) => {
     if (!part.type) {
       errors.push(`Part #${i} ไม่มี type`);
       return;
     }
+    if (part.id) partIds.add(String(part.id));
 
     const type = String(part.type).toLowerCase();
 
-    // เช็คว่า type อยู่ใน DRAWABLE_PART_TYPES หรือไม่
-    if (DRAWABLE_PART_TYPES.includes(type as any)) {
+    // เช็คว่า type อยู่ใน DRAWABLE_PART_TYPES หรือไม่ (เทียบแบบไม่สนตัวพิมพ์เล็ก/ใหญ่)
+    const known = DRAWABLE_PART_TYPES.some((t) => t.toLowerCase() === type);
+    if (known) {
       drawableParts.push(type);
     } else if (MISSING_PART_TYPES.includes(type as any)) {
       missingParts.push(type);
@@ -61,13 +64,35 @@ export function validateBlueprint(blueprint: RawBlueprint): ValidationResult {
     } else {
       warnings.push(`Part #${i} type "${type}" ไม่รู้จัก`);
     }
+
+    // ชิ้นนำเข้า OBJ ต้องมีผิวสามเหลี่ยมจริง
+    if (type === 'meshpart' || type === 'mesh') {
+      const pos = part.mesh?.positions;
+      if (!Array.isArray(pos) || pos.length < 9 || pos.length % 3 !== 0 || pos.some((n: any) => !Number.isFinite(Number(n)))) {
+        errors.push(`Part #${i} (${part.id ?? 'ไม่มี id'}) เป็น meshPart แต่ mesh.positions ไม่สมบูรณ์`);
+      }
+      if (part.mesh?.normals !== undefined && (!Array.isArray(part.mesh.normals) || part.mesh.normals.length !== pos?.length)) {
+        errors.push(`Part #${i} (${part.id ?? 'ไม่มี id'}) mesh.normals ต้องยาวเท่ากับ positions`);
+      }
+    }
+    if (part.spinAxis !== undefined && !['x', 'y', 'z'].includes(String(part.spinAxis).toLowerCase())) {
+      errors.push(`Part #${i} (${part.id ?? 'ไม่มี id'}) spinAxis ต้องเป็น x/y/z`);
+    }
   });
 
-  // เช็ค stages
+  // เช็ค stages และคำสั่งรายชิ้นของผู้กำกับ
   const stages = Array.isArray(blueprint.stages) ? blueprint.stages : [];
   if (stages.length === 0) {
     warnings.push('Blueprint ไม่มี stages');
   }
+  const ACTION_KINDS = new Set(['spin', 'hide', 'show', 'highlight', 'unhighlight', 'explode', 'opacity', 'focus']);
+  stages.forEach((s: any, i: number) => {
+    for (const a of Array.isArray(s.actions) ? s.actions : []) {
+      if (!ACTION_KINDS.has(String(a.action))) errors.push(`Stages #${i} action "${String(a.action)}" ไม่รู้จัก`);
+      if (!partIds.has(String(a.part))) errors.push(`Stages #${i} action "${String(a.action)}" ชี้ชิ้น "${String(a.part)}" ที่ไม่มีในแบบ`);
+      if (a.axis !== undefined && !['x', 'y', 'z'].includes(String(a.axis).toLowerCase())) errors.push(`Stages #${i} action ชิ้น "${String(a.part)}" axis ต้องเป็น x/y/z`);
+    }
+  });
 
   return {
     valid: errors.length === 0,
@@ -138,15 +163,16 @@ export async function briefToBlueprint(brief: ClipBrief): Promise<BlueprintFromB
   const drawable = allowed;
   const missing = allParts.filter(p => MISSING_PART_TYPES.includes(p as any));
 
-  // สร้าง blueprint ตัวอย้ำ (placeholder)
+  // มีชิ้นส่วนนำเข้า (OBJ แยกชิ้นแล้ว) ให้ใช้เป็นตัวแบบจริง ไม่สร้างกล่องสมมติแทน
+  const imported = Array.isArray(brief.importedParts) ? brief.importedParts.filter((p) => p && p.id && p.type) : [];
   const blueprint: RawBlueprint = {
     title: brief.title,
-    parts: drawable.slice(0, 8).map((part, i) => ({
+    parts: imported.length ? imported : drawable.slice(0, 8).map((part, i) => ({
       id: `part_${i}`,
       type: inferPartType(part),
       // พารามิเตอรพื้นฐาน - ในความจริงต้องใช้ vision model
-      size: [20, 10, 10],
-      pos: [i * 25 - 50, 0, 0],
+      size: [20, 10, 10] as [number, number, number],
+      pos: [i * 25 - 50, 0, 0] as [number, number, number],
     })),
     stages: [
       {

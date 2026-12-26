@@ -196,7 +196,14 @@ For uniform objects only height changes size and proportions are locked. For str
 ${ready.map((o) => {
   const size = (o.size ?? [0, 0, 0]).map(Math.round).join("x");
   const scale = o.scaleMode === "stretch" ? "stretchable (length can differ from cross-section)" : "uniform (proportions locked)";
-  return `- KEY ${o.key} = "${o.name}"${o.about ? ` (${o.about})` : ""}, natural size ${size} (w x h x d), ${scale}, front faces +z.${rules(o)}`;
+  const sub = (o.shape?.parts ?? []).slice(0, 12).map((pt) => {
+    const id = String(pt.id ?? "");
+    const label = String(pt.label ?? id);
+    const pv = Array.isArray(pt.pivot) ? pt.pivot.map((n) => Math.round(Number(n) || 0)).join(",") : "";
+    return id ? `${id} "${label}"${pv ? ` (pivot ${pv})` : ""}` : "";
+  }).filter(Boolean);
+  const subLine = sub.length ? `\n  Sub-parts (target individually in stage actions by id: spin/hide/highlight/explode): ${sub.join("; ")}${(o.shape?.parts.length ?? 0) > 12 ? `; +${(o.shape?.parts.length ?? 0) - 12} more` : ""}` : "";
+  return `- KEY ${o.key} = "${o.name}"${o.about ? ` (${o.about})` : ""}, natural size ${size} (w x h x d), ${scale}, front faces +z.${rules(o)}${subLine}`;
 }).join("\n")}`);
   }
   if (notes.length) out.push(`SHAPE RULES. These things have no saved shape yet; if you draw them, obey the rules exactly.\n${notes.map((o) => `- "${o.name}"${o.about ? ` (${o.about})` : ""}.${rules(o)}`).join("\n")}`);

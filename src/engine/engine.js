@@ -232,7 +232,7 @@ export function createEngine(host, options = {}) {
   const calm = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   const st = {
     mode: 'solid', paper: 'ink', weight: 1, hatch: true, spot: true, xray: false, labels: true, speed: 1, playing: true,
-    stage: -1, parallel: false, author: '', ...options
+    stage: -1, parallel: false, author: '', explode: 0, ...options
   };
   if (!document.getElementById('ld-style')) {
     const css = document.createElement('style');
@@ -297,6 +297,10 @@ export function createEngine(host, options = {}) {
   // clock = เวลาไทม์ไลน์ที่ Renderer ป้อนเข้ามา (วินาที), null = เดินตามเวลาจริง
   // frozen = หยุด tick ภายในเพื่อให้อัดเฟรมทีละเฟรมแบบกำหนดเวลาเองได้ (export)
   let clock = null, frozen = false, snapCv = null, snapKey = '', snapRatio = '', snapHeld = false;
+  // สถานะรายชิ้นจากผู้กำกับ (stage actions) และการทดสอบหมุนใน Workshop — คำนวณจากเวลาเดียวกัน (time/clock) จึงนิ่งแบบกำหนดเวลาได้
+  const testSpins = new Map();
+  let stageHidden = new Set(), stageHighlight = new Map(), stageOpacity = new Map(), stageExplodePart = new Map(), stageSpins = new Map();
+  let blueprintExplode = 0, explodeDirty = false;
   const garbage = [];
   const pure = () => st.mode === 'line';
 
@@ -671,13 +675,69 @@ export function createEngine(host, options = {}) {
     return { a: cur?.bg || '#1a2536', b: '#090d14' };
   }
 
+  function computeStageFx() {
+    stageHidden = new Set(); stageHighlight = new Map(); stageOpacity = new Map(); stageExplodePart = new Map(); stageSpins = new Map();
+    const acts = cur?.stages?.[st.stage]?.actions || [];
+    for (const a of acts) {
+      if (a.action === 'hide') stageHidden.add(a.part);
+      else if (a.action === 'show') stageHidden.delete(a.part);
+      else if (a.action === 'highlight') stageHighlight.set(a.part, a.color || '#ffb020');
+      else if (a.action === 'unhighlight') stageHighlight.delete(a.part);
+      else if (a.action === 'opacity') stageOpacity.set(a.part, clamp(a.value, 0.05, 1));
+      else if (a.action === 'explode') stageExplodePart.set(a.part, clamp(a.value, 0, 1));
+      else if (a.action === 'spin') stageSpins.set(a.part, { axis: a.axis || 'y', speed: a.speed || a.value || 3 });
+    }
+  }
+  const partHidden = (p) => Boolean(p.hidden || stageHidden.has(p.id));
+  function effectiveSpins() {
+    const m = new Map(stageSpins);
+    testSpins.forEach((v, k) => m.set(k, v));
+    return m;
+  }
+  // จัดเมทริกซ์โหนดใหม่จาก: การหมุนทดสอบ/คำสั่งผู้กำกับ (รอบจุดหมุนของชิ้น) + ระเบิดชิ้นส่วน
+  function refreshNodes() {
+    if (!cur) return;
+    const spins = effectiveSpins();
+    const globalExplode = Math.max(clamp(st.explode || 0, 0, 1), blueprintExplode);
+    cur.parts.forEach((p) => {
+      if (!p.nodes) return;
+      const amt = Math.max(globalExplode, stageExplodePart.get(p.id) || 0);
+      const sp = spins.get(p.id);
+      p.nodes.forEach((node, idx) => {
+        node.visible = !partHidden(p);
+        const base = p.instances?.[idx] || p.instances?.[0];
+        if (!base) return;
+        let m = base.clone();
+        if (sp && sp.speed) {
+          const pv = p.pivotWorld || p.pos || [0, 0, 0];
+          const axisVec = sp.axis === 'x' ? new THREE.Vector3(1, 0, 0) : sp.axis === 'z' ? new THREE.Vector3(0, 0, 1) : new THREE.Vector3(0, 1, 0);
+          const rot = new THREE.Matrix4().makeRotationAxis(axisVec, sp.speed * time);
+          const toP = new THREE.Matrix4().makeTranslation(pv[0], pv[1], pv[2]);
+          const fromP = new THREE.Matrix4().makeTranslation(-pv[0], -pv[1], -pv[2]);
+          m = toP.multiply(rot).multiply(fromP).multiply(m);
+        }
+        if (amt > 0 && p.explodeDir && p.explodeDist) {
+          const off = new THREE.Matrix4().makeTranslation(p.explodeDir[0] * p.explodeDist * amt, p.explodeDir[1] * p.explodeDist * amt, p.explodeDir[2] * p.explodeDist * amt);
+          m = off.multiply(m);
+        }
+        node.matrix.copy(m);
+        node.matrixWorldNeedsUpdate = true;
+      });
+      applyOpacity(p);
+    });
+    dirty = true;
+  }
+
   // ชิ้นที่ไม่อยู่ในขั้นตอนปัจจุบันจะโปร่งจริง ไม่บังชิ้นที่กำลังอธิบาย
   function applyOpacity(p) {
+    if (p.nodes) p.nodes.forEach((n) => { n.visible = !partHidden(p); });
+    const stageOp = stageOpacity.get(p.id);
     p.mats.forEach((m) => {
       const u = m.userData, see = st.xray && !u.glow && u.opacity > 0.3;
-      m.opacity = p.ghosted ? Math.min(0.1, u.opacity) : see ? 0.2 : u.opacity;
-      m.depthWrite = p.ghosted || see ? false : u.opacity > 0.6;
-      const clear = Boolean(p.ghosted || see || u.transparent);
+      const own = stageOp !== undefined ? Math.min(u.opacity, stageOp) : u.opacity;
+      m.opacity = p.ghosted ? Math.min(0.1, own) : see ? 0.2 : own;
+      m.depthWrite = p.ghosted || see || (stageOp !== undefined && stageOp < 0.6) ? false : own > 0.6;
+      const clear = Boolean(p.ghosted || see || u.transparent || (stageOp !== undefined && stageOp < 0.995));
       if (m.transparent !== clear) {
         m.transparent = clear;
         m.needsUpdate = true;
@@ -788,6 +848,10 @@ export function createEngine(host, options = {}) {
       if (m.update) m.update(m.obj, time);
       else m.obj.rotation[m.axis] = (m.phase || 0) + m.speed * time;
     }
+    if (testSpins.size || stageSpins.size || explodeDirty) {
+      refreshNodes();
+      explodeDirty = false;
+    }
     for (const m of pulses) m.emissiveIntensity = m.userData.glow * (0.85 + Math.sin(time * 3.4) * 0.3);
     if (reveal < 1.15) reveal = Math.min(1.15, reveal + dt / 2.7);
     const drawn = pure() ? reveal : 1.15;
@@ -807,8 +871,10 @@ export function createEngine(host, options = {}) {
         applyOpacity(p);
       }
       const back = new THREE.Color(cur.bg || '#141d2b').multiplyScalar(0.6);
+      const hl = stageHighlight.get(p.id) || p.highlight;
       p.mats.forEach((m) => {
         m.color.copy(m.userData.color).lerp(back, p.dim.value * 0.78);
+        if (hl) m.color.lerp(new THREE.Color(hl), 0.55);
         m.envMapIntensity = m.userData.env * (1 - p.dim.value * 0.72);
       });
     });
@@ -1079,8 +1145,11 @@ ${body.join('\n')}
       }
       root.style.visibility = '';
       cur = next;
+      blueprintExplode = clamp(next.explode || 0, 0, 1);
       if (opt.author !== undefined) st.author = opt.author;
       st.stage = -1;
+      computeStageFx();
+      explodeDirty = true;
       cur.parts.forEach(buildSolid);
       cur.flows.forEach((f) => {
         const s = new FlowStream(f, work);
@@ -1108,6 +1177,7 @@ ${body.join('\n')}
     set(patch) {
       const before = { ...st };
       Object.assign(st, patch);
+      if (patch.explode !== undefined) explodeDirty = true;
       if (st.mode !== 'solid') ensureLinework();
       if (patch.parallel !== undefined && patch.parallel !== before.parallel) {
         const f0 = Math.tan((camera.fov * Math.PI) / 360);
@@ -1127,6 +1197,9 @@ ${body.join('\n')}
       if (!cur) return;
       st.stage = i;
       moved = 0;
+      computeStageFx();
+      explodeDirty = true;
+      refreshNodes();
       writeSheet();
       if (immediate) {
         tween = null;
@@ -1135,6 +1208,13 @@ ${body.join('\n')}
       }
       goTo(stageView(i));
       dirty = true;
+    },
+    /** ทดสอบหมุนชิ้นเดียวรอบจุดหมุนของตัวเอง (Workshop) — ใช้เวลา time/clock เดียวกับเอนจิน จึงหยุด/กรอได้ตรงกัน */
+    setTestSpin(partId, spec) {
+      if (spec && Number(spec.speed)) testSpins.set(partId, { axis: spec.axis || 'y', speed: Number(spec.speed) });
+      else testSpins.delete(partId);
+      explodeDirty = true;
+      refreshNodes();
     },
     // ตรึงนาฬิกาของเอนจินไว้ที่เวลาไทม์ไลน์: ชิ้นส่วนที่หมุนได้จะอยู่นิ่งตามเวลาที่กำหนด
     // ทำให้ scrubbing และการอัดวิดีโอทีละเฟรมได้ภาพตรงกันเป๊ะ

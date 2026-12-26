@@ -48,6 +48,9 @@ finStack: size,count,dir "x"|"z",base:true | radiator: size (faces z)
 heatBlock: size | chip: size,hot:true | pcb: size,fingers:true | airfoil: size[chord,1,span]
 flame: radius,height | glassBox: size (clear cover)
 Common: id, type, material, color "#hex" (optional), label, sub, axis "x|y|z|-x|-y|-z" (main axis, default y), rot[deg,deg,deg], opacity
+Per-part control (works on every part, including imported meshPart): hidden:true hides it, highlight:"#ffb020" tints it, opacity 0.05-1, spinAxis "x|y|z" + spinSpeed n rotates it around its own pivot.
+Imported OBJ parts: type "meshPart" with mesh{positions:[x,y,z,...],normals:[...]} stored relative to the part's pivot, pos=pivot. Never invent mesh data; reuse the saved part ids given in SAVED OBJECTS.
+Stage actions (optional, per stage): "actions":[{"part":"id","action":"spin|hide|show|highlight|explode|opacity","axis":"y","speed":3,"value":0.5}] — explode/opacity use value 0..1. The renderer applies them by stage time deterministically.
 Materials: aluminium steel darksteel iron copper brass paint plastic rubber ceramic
 
 PLACEMENT / CONNECTION POINTS. Do not guess touching coordinates; describe the relationship and the engine places it.

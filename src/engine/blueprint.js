@@ -16,7 +16,8 @@ export const TYPE_ALIASES = {
   board: 'pcb', screw: 'bolt', nut: 'bolt', electricmotor: 'motor', centrifugalpump: 'pump', piston: 'pistonCrank', crank: 'pistonCrank',
   crankshaft: 'pistonCrank', wing: 'airfoil', fire: 'flame', burner: 'flame', generator: 'motor', alternator: 'motor', dynamo: 'motor',
   condenser: 'tank', heatexchanger: 'tank', reservoir: 'tank', evaporator: 'radiator', wheel: 'cylinder', pulley: 'cylinder', flywheel: 'cylinder',
-  saved: 'object', savedobject: 'object', asset: 'object', propellor: 'fan', blower: 'fan', windturbine: 'fan', transistor: 'chip', plug: 'cylinder', pedestal: 'box', stand: 'box', support: 'box', foundation: 'box'
+  saved: 'object', savedobject: 'object', asset: 'object', propellor: 'fan', blower: 'fan', windturbine: 'fan', transistor: 'chip', plug: 'cylinder', pedestal: 'box', stand: 'box', support: 'box', foundation: 'box',
+  mesh: 'meshPart', meshpart: 'meshPart', obj: 'meshPart', importedmesh: 'meshPart', modelmesh: 'meshPart'
 };
 
 const TYPES = Object.fromEntries(Object.keys(PART_DEFAULTS).map((k) => [k.toLowerCase(), k]));
@@ -175,10 +176,23 @@ function readPart(src, index, used, notes) {
   used.add(id);
   p.id = id;
   if (type === 'object') p.object = String(src.object || src.ref || src.key || '').trim();
+  // สถานะรายชิ้นที่ผู้ใช้/AI Director คุมได้: ซ่อน, ไฮไลต์, หมุนทดสอบ, จุดหมุนของชิ้นนำเข้า
+  p.hidden = src.hidden === true;
+  p.highlight = hex(src.highlight || src.highlightColor);
+  p.spinAxis = ['x', 'y', 'z'].includes(String(src.spinAxis || '').toLowerCase()) ? String(src.spinAxis).toLowerCase() : undefined;
+  p.spinSpeed = clamp(num(src.spinSpeed ?? src.testSpeed, 0), -14, 14);
+  p.pivot = triple(src.pivot);
+  if (type === 'meshPart' || src.mesh) {
+    const m = src.mesh && typeof src.mesh === 'object' ? src.mesh : {};
+    const clean = (v) => (Array.isArray(v) ? v.filter((q) => Number.isFinite(Number(q))).map(Number) : []);
+    p.mesh = { positions: clean(m.positions), normals: clean(m.normals), indices: Array.isArray(m.indices) ? m.indices.filter((q) => Number.isInteger(Number(q))).map(Number) : undefined };
+    if (!p.pivot && p.pos) p.pivot = [...p.pos];
+  }
   p.label = text(src.label, 46);
   p.sub = text(src.sub, 90);
   p.at = Array.isArray(src.at) ? src.at.map((v) => clamp(num(v, 0), -420, 420)) : null;
   p.pos = triple(src.pos)?.map((v) => clamp(v, -420, 420));
+  if (!p.pivot && p.pos) p.pivot = [...p.pos];
   p.angle = num(src.angle);
   p.offset = num(src.offset, 0);
   let rot = triple(src.rot, [0, 0, 0]);
@@ -590,6 +604,19 @@ export function prepareBlueprint(raw, viewDir = DEFAULT_VIEW, depth = 0) {
     box.copy(reach);
   }
 
+  // ทิศระเบิดชิ้นส่วน: จากจุดกึ่งกลางแบบออกไปทางตำแหน่งของชิ้นนั้น (ใช้กับ Exploded View และคำสั่งผู้กำกับ)
+  const modelCenter = box.getCenter(new THREE.Vector3());
+  const modelReach = Math.max(20, box.getSize(new THREE.Vector3()).length());
+  all.forEach((p) => {
+    const c = p.box.getCenter(new THREE.Vector3());
+    const dir = c.clone().sub(modelCenter);
+    if (dir.length() < 0.5) dir.set(0, 1, 0);
+    dir.normalize();
+    p.explodeDir = dir.toArray();
+    p.explodeDist = modelReach * 0.42;
+    p.pivotWorld = (p.pivot || p.pos || c.toArray()).map((v) => num(v, 0));
+  });
+
   const labels = [];
   const seen = new Set();
   const addLabel = (title, sub, at, part) => {
@@ -611,10 +638,20 @@ export function prepareBlueprint(raw, viewDir = DEFAULT_VIEW, depth = 0) {
     pts: readPoints(s.points), kind: String(s.kind || 'thin'), closed: Boolean(s.closed), arrow: Boolean(s.arrow), smooth: Boolean(s.smooth)
   })).filter((s) => s.pts.length > 1);
 
+  const ACTION_KINDS = new Set(['spin', 'hide', 'show', 'highlight', 'unhighlight', 'explode', 'opacity', 'focus']);
   const stages = list(src.stages).slice(0, 8).map((s, i) => ({
     name: text(s.name || `ขั้นตอนที่ ${i + 1}`, 70), desc: text(s.desc, 600),
     focus: (Array.isArray(s.focus) ? s.focus : s.focus ? [s.focus] : []).map(String).filter((id) => byId.has(id)),
-    camPos: triple(s.camPos), target: triple(s.target)
+    camPos: triple(s.camPos), target: triple(s.target),
+    // คำสั่งรายชิ้นตามจังหวะบทพากย์: หมุน/ซ่อน/ไฮไลต์/ระเบิดเฉพาะชิ้น (เวลาใน renderer คุมด้วย setClock อยู่แล้ว)
+    actions: list(s.actions).map((a) => ({
+      part: String(a.part || a.id || ''),
+      action: String(a.action || ''),
+      axis: ['x', 'y', 'z'].includes(String(a.axis || '').toLowerCase()) ? String(a.axis).toLowerCase() : 'y',
+      speed: clamp(num(a.speed, 0), -14, 14),
+      value: num(a.value, a.opacity !== undefined ? num(a.opacity, 1) : a.amount !== undefined ? num(a.amount, 0) : 1),
+      color: hex(a.color || a.highlight),
+    })).filter((a) => byId.has(a.part) && ACTION_KINDS.has(a.action)),
   }));
 
   // ---- ตรวจแบบ ----
@@ -641,6 +678,7 @@ export function prepareBlueprint(raw, viewDir = DEFAULT_VIEW, depth = 0) {
   if (all.length && !labels.length) issues.push({ id: '', code: 'labels', en: 'no labels at all' });
 
   return {
+    explode: clamp(num(src.explode, 0), 0, 1),
     title: text(src.title, 160) || 'แบบจำลองวิศวกรรม 3D', bg: hex(src.bg), view, parts: all, flows, labels, strokes, stages, box, reach, issues,
     notes: notes.filter((n, i) => notes.findIndex((m) => m.text === n.text) === i),
     moves,

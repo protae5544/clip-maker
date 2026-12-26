@@ -12,8 +12,28 @@ export const DRAWABLE_PART_TYPES = [
   "lathe", "extrude", "gear", "fan", "rotor", "impeller",
   "pump", "motor", "bearing", "pistonCrank", "valve",
   "coil", "bolt", "finStack", "radiator", "heatBlock",
-  "chip", "pcb", "airfoil", "flame", "glassBox"
+  "chip", "pcb", "airfoil", "flame", "glassBox",
+  "object", "meshPart"
 ] as const;
+
+/** คำสั่งรายชิ้นส่วนตามจังหวะขั้นตอน/เสียงพากย์ (engine ทำตามเวลา setClock แบบกำหนดเวลาได้) */
+export type PartActionKind = "spin" | "hide" | "show" | "highlight" | "unhighlight" | "explode" | "opacity" | "focus";
+export interface PartAction {
+  part: string;
+  action: PartActionKind;
+  axis?: "x" | "y" | "z";
+  speed?: number;
+  /** ค่าเฉพาะคำสั่ง: explode/opacity = ระดับ 0..1 */
+  value?: number;
+  color?: string;
+}
+
+export interface MeshData {
+  /** พิกัดสามเหลี่ยมแบบสัมพัทธ์กับ pivot ของชิ้นนี้ [x,y,z, x,y,z, ...] */
+  positions: number[];
+  normals?: number[];
+  indices?: number[];
+}
 
 /**
  * ชิ้นส่วนที่ขาดสำหรับคลิปจักรยาน (ยังไม่มีใน PART LIBRARY)
@@ -33,6 +53,8 @@ export const MISSING_PART_TYPES = [
 export interface RawBlueprint {
   title?: string;
   bg?: string;
+  /** ระดับระเบิดชิ้นส่วนเริ่มต้น 0..1 (0 = ประกอบปกติ) */
+  explode?: number;
   defaultCam?: [number, number, number];
   parts?: RawPart[];
   tubes?: RawTube[];
@@ -93,6 +115,14 @@ export interface RawPart {
   tube?: number;
   points?: ([number, number, number] | string)[];
   object?: string; // key ของ SavedObject
+  /** สถานะรายชิ้นที่บันทึกติดแบบ: ซ่อน/ไฮไลต์/โปร่งแสง/หมุน */
+  hidden?: boolean;
+  highlight?: string;
+  spinAxis?: "x" | "y" | "z";
+  spinSpeed?: number;
+  /** จุดหมุนของชิ้น (พิกัดโลกของแบบ) — ชิ้นนำเข้า OBJ จะมีค่านี้และผิวเก็บสัมพัทธ์กับมัน */
+  pivot?: [number, number, number];
+  mesh?: MeshData;
 }
 
 export interface RawTube {
@@ -132,6 +162,8 @@ export interface RawStage {
   focus: string[];
   camPos?: [number, number, number];
   target?: [number, number, number];
+  /** คำสั่งรายชิ้นในขั้นนี้ เช่น หมุนเฉพาะใบพัด ซ่อนเสื้อปั๊ม ระเบิดชิ้น */
+  actions?: PartAction[];
 }
 
 export interface RawLabel {
@@ -156,7 +188,8 @@ export interface Prepared {
   title: string;
   notes: PreparedNote[];
   labels: { title: string; sub: string; part: string | null }[];
-  stages: { name: string; desc: string; focus: string[] }[];
+  stages: { name: string; desc: string; focus: string[]; actions?: PartAction[] }[];
+  explode?: number;
   parts: PreparedPart[];
   box: { min: Point3; max: Point3 };
   issues: { id: string; code: string; en: string }[];
@@ -198,6 +231,7 @@ export interface ViewState {
   speed: number;
   playing: boolean;
   author: string;
+  explode?: number;
 }
 
 /**
@@ -217,7 +251,9 @@ export interface CaptureOptions {
 export interface Engine {
   load(raw: unknown, opt?: { author?: string; keepView?: boolean; refit?: boolean; keepTime?: boolean }): Prepared;
   set(patch: Partial<ViewState>): void;
-  setStage(index: number): void;
+  setStage(index: number, immediate?: boolean): void;
+  setClock(seconds: number | null): void;
+  setTestSpin(partId: string, spec: { axis: "x" | "y" | "z"; speed: number } | null): void;
   resetCamera(): void;
   redraw(): void;
   finishDrawing(): void;

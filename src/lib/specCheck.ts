@@ -56,6 +56,20 @@ export function specErrors(spec: RawBlueprint): string[] {
     else ids.add(id);
     if (!partTypeOk(p.type)) errors.push(`${at} (${id || "no id"}) has unknown type "${String(p.type)}" — use a type from the PART LIBRARY or a known alias`);
     if (!materialOk(p.material)) errors.push(`${at} (${id || "no id"}) has unknown material "${String(p.material)}"`);
+    if (norm(p.type) === "meshpart" || norm(p.type) === "mesh" || norm(p.type) === "obj") {
+      const mesh = isObject(p.mesh) ? p.mesh : {};
+      const pos = Array.isArray(mesh.positions) ? mesh.positions : [];
+      if (pos.length < 9 || pos.length % 3 !== 0 || !pos.every((n) => Number.isFinite(Number(n)))) {
+        errors.push(`${at} (${id || "no id"}) is meshPart but mesh.positions must be a flat [x,y,z,...] array with at least 9 finite numbers`);
+      }
+      if (mesh.normals !== undefined && (!Array.isArray(mesh.normals) || mesh.normals.length !== pos.length)) {
+        errors.push(`${at} (${id || "no id"}) mesh.normals length must equal mesh.positions length`);
+      }
+      if (p.pivot !== undefined && !isTriple(p.pivot)) errors.push(`${at} (${id || "no id"}) pivot must be [x,y,z]`);
+    }
+    if (p.spinAxis !== undefined && !["x", "y", "z"].includes(String(p.spinAxis).toLowerCase())) {
+      errors.push(`${at} (${id || "no id"}) spinAxis must be "x"|"y"|"z"`);
+    }
     if (p.type === "object" || /^(saved|savedobject|asset)$/i.test(String(p.type ?? ""))) {
       const key = String(p.object ?? p.ref ?? p.key ?? "").trim();
       const stock = isObject(spec.objects) ? spec.objects : {};
@@ -83,9 +97,19 @@ export function specErrors(spec: RawBlueprint): string[] {
     if (!Array.isArray(s.points) || s.points.length < 2 || !s.points.every(isPoint)) errors.push(`strokes[${i}] needs points with at least 2 entries`);
   });
 
+  const ACTION_KINDS = new Set(["spin", "hide", "show", "highlight", "unhighlight", "explode", "opacity", "focus"]);
   rows(spec.stages).forEach((s, i) => {
     if (typeof s.name !== "string" || !s.name.trim()) errors.push(`stages[${i}] needs a name`);
     if (s.focus !== undefined && (!Array.isArray(s.focus) || s.focus.some((f) => typeof f !== "string"))) errors.push(`stages[${i}] focus must be an array of part id strings`);
+    if (s.actions !== undefined) {
+      if (!Array.isArray(s.actions)) errors.push(`stages[${i}] actions must be an array`);
+      else s.actions.forEach((a, j) => {
+        const at = `stages[${i}].actions[${j}]`;
+        if (!ACTION_KINDS.has(String(a.action))) errors.push(`${at} action must be one of spin/hide/show/highlight/unhighlight/explode/opacity/focus`);
+        if (!ids.has(String(a.part))) errors.push(`${at} part "${String(a.part)}" is not a part id in this blueprint`);
+        if (a.axis !== undefined && !["x", "y", "z"].includes(String(a.axis).toLowerCase())) errors.push(`${at} axis must be "x"|"y"|"z"`);
+      });
+    }
   });
 
   if (isObject(spec.objects)) {
