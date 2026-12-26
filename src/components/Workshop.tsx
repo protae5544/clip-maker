@@ -79,7 +79,7 @@ function RuleList({ kind, title, placeholder, p }: { kind: "must" | "never"; tit
   );
 }
 
-function ObjImportZone({ disabled, onImport }: { disabled: boolean; onImport: (files: File[]) => Promise<string> }) {
+export function ObjImportZone({ disabled, onImport }: { disabled: boolean; onImport: (files: File[]) => Promise<string> }) {
   const [msg, setMsg] = useState("");
   const [drag, setDrag] = useState(false);
   const run = async (files: File[]) => {

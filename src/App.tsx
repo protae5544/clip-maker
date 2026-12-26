@@ -8,7 +8,7 @@ import { ObjectPanel } from "./components/ObjectPanel";
 import { ReviewPanel } from "./components/ReviewPanel";
 import { SvgPanel, type SvgPart } from "./components/SvgPanel";
 import { Viewport } from "./components/Viewport";
-import { Workshop } from "./components/Workshop";
+import { Workshop, ObjImportZone } from "./components/Workshop";
 import { extractParts } from "./engine/blueprint.js";
 import { createEngine, type Engine, type Prepared, type PreparedNote, type ViewState } from "./engine/engine.js";
 import { svgToParts } from "./engine/parts.js";
@@ -324,9 +324,9 @@ export default function App() {
     setPicking(null);
   };
 
-  const importObjFilesAsNew = async (files: File[]) => {
+  const importObjFilesAsNew = async (files: File[]): Promise<string> => {
     const objFiles = files.filter(isObjFile);
-    if (!objFiles.length) return;
+    if (!objFiles.length) return "ไม่พบไฟล์ .obj/.mtl ในชุดที่วาง/เลือก";
     try {
       const got = await filesToObjShape(objFiles);
       const o = blankObject({
@@ -340,8 +340,11 @@ export default function App() {
       setWorkshop(o.id);
       setForge({ note: `นำเข้า OBJ แล้ว แยกได้ ${got.partCount} ชิ้น ตั้งชื่อไทยที่รายการชิ้นส่วน แล้วกดยืนยันรูปทรงเพื่อใช้ซ้ำในคลิปถัดไป`, error: "" });
       reveal();
+      return `นำเข้า ${got.suggestedName} แล้ว: แยกได้ ${got.partCount} ชิ้น (${got.triangles.toLocaleString()} สามเหลี่ยม) ขนาด ${got.size.map(Math.round).join("×")} หน่วย เปิดโต๊ะปั้นวัตถุให้แล้ว ตั้งชื่อชิ้นและกดยืนยันรูปทรงได้เลย`;
     } catch (err) {
-      setStockProblem(err instanceof Error ? err.message : "นำเข้า OBJ ไม่สำเร็จ");
+      const msg = err instanceof Error ? err.message : "นำเข้า OBJ ไม่สำเร็จ";
+      setStockProblem(msg);
+      return msg;
     }
   };
 
@@ -463,6 +466,9 @@ export default function App() {
             activeDemo={workshop ? "" : source?.demo ?? ""} onDemo={openDemo} helpers={helpers} onDraw={() => void draw()} onCancel={() => abort.current?.abort()}
             onClear={() => { setWorkshop(null); setSource(null); setSvg((s) => ({ ...s, text: "" })); setSteps(null); setError(""); }}
           />
+          {!target && (
+            <ObjImportZone disabled={job !== ""} onImport={importObjFilesAsNew} />
+          )}
           <ObjectPanel
             items={objects} active={workshop} canPick={!workshop && info !== null && job === ""} problem={stockProblem} onOpen={openObject} onCreate={() => addObject({})}
             onPick={() => { setPicking([]); reveal(); }} onUse={(id, use) => patchObject(id, { use })} onImport={importObjects}
